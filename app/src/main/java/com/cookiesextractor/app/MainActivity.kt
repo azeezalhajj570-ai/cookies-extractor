@@ -23,13 +23,11 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.webkit.ConsoleMessage
-import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
-import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -40,10 +38,13 @@ import android.widget.Switch
 import android.content.res.ColorStateList
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -83,6 +84,9 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var webViewHost: FrameLayout
+    private lateinit var profileButton: Button
+    private lateinit var unsupportedPanel: View
     private lateinit var urlField: EditText
     private lateinit var shareFab: FloatingActionButton
     private lateinit var captureBanner: View
@@ -95,6 +99,10 @@ class MainActivity : AppCompatActivity() {
     private val repo by lazy { BookmarksRepository(this) }
     private val shareTemplateRepo by lazy { ShareTemplateRepository(this) }
     private val extraUrlsRepo by lazy { ExtraUrlsRepository(this) }
+    private val profilesRepo by lazy { BrowserProfilesRepository(this) }
+    private var profilesSupported = false
+    private var profileState: BrowserProfileState? = null
+    private var webViewAlive = false
 
     // COK-12: every open dialog, last-shown last. Dialogs are separate windows, so the
     // debug channel's /tap and /screenshot must target the topmost one instead of the
@@ -164,7 +172,9 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
 
-        webView = findViewById(R.id.webview)
+        webViewHost = findViewById(R.id.webview_host)
+        unsupportedPanel = findViewById(R.id.unsupported_profiles)
+        profileButton = findViewById(R.id.profile_btn)
         urlField = findViewById(R.id.url_field)
         shareFab = findViewById(R.id.share_fab)
         defaultFabTint = shareFab.backgroundTintList
@@ -177,7 +187,21 @@ class MainActivity : AppCompatActivity() {
         val goButton: Button = findViewById(R.id.go_button)
         val overflowButton: ImageButton = findViewById(R.id.overflow_btn)
 
-        configureWebView()
+        profilesSupported = BrowserProfileGate.isSupported()
+        profileButton.setOnClickListener { showProfileManager() }
+        if (!profilesSupported) {
+            applyUnsupportedBrowser()
+        } else {
+            unsupportedPanel.visibility = View.GONE
+            profileState = profilesRepo.load()
+            flushPendingEngineDeletes()
+            val selected = profileState!!.selected()!!
+            attachBoundWebView(
+                engineName = selected.engineName,
+                restoreState = savedInstanceState,
+            )
+            updateProfileButton()
+        }
 
         // Go button and the keyboard's "Go" action both load the typed URL.
         goButton.setOnClickListener { loadUrlFromField() }
@@ -207,17 +231,13 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, backCallback)
 
         // Cold start: load the default URL so the address bar and WebView stay in sync.
-        if (savedInstanceState == null) {
-            urlField.setText(getString(R.string.default_url))
-            commitUrl(getString(R.string.default_url))
-        } else {
-            // Restore the WebView history (page content itself reloads) and any capture:
-            // the authorization code is one-time and must survive recreates not covered by
-            // configChanges (fontScale/density/locale/process death).
-            webView.restoreState(savedInstanceState)
-            // restoreState does not fire navigation callbacks; sync the back callback now
-            // or back would exit the app until the restored page commits (COK-25 review).
-            backCallback.isEnabled = webView.canGoBack()
+        if (profilesSupported && savedInstanceState == null && ::webView.isInitialized &&
+            webView.url.isNullOrEmpty()
+        ) {
+            val initial = profileState?.selected()?.lastUrl ?: getString(R.string.default_url)
+            urlField.setText(initial)
+            commitUrl(initial)
+        } else if (savedInstanceState != null) {
             savedInstanceState.getString(STATE_ENTRY_URL)?.let { entryUrl = it }
             savedInstanceState.getString(STATE_CAPTURED_REDIRECT)?.let {
                 // at defaults to 0 (already expired): a bundle without the timestamp must
@@ -234,6 +254,11 @@ class MainActivity : AppCompatActivity() {
         handleNavigateExtra(intent)
     }
 
+    override fun onPause() {
+        persistSelectedUrl()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
         // Re-derive the capture surfaces on every foreground return: the expiry deadline
@@ -245,7 +270,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        if (::webView.isInitialized) webView.saveState(outState)
         // Instance state is shell-dumpable; that narrow exposure of the one-time code is
         // deliberately accepted over losing the capture on a recreate.
         capture?.let {
@@ -265,10 +290,7 @@ class MainActivity : AppCompatActivity() {
         debugChannel?.stop()
         // Release the WebView's renderer/native resources on genuine teardown. Rotation is
         // handled via configChanges, so onDestroy only runs on real finish()/destroy.
-        if (::webView.isInitialized) {
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.destroy()
-        }
+        destroyBoundWebView()
         super.onDestroy()
     }
 
@@ -303,6 +325,7 @@ class MainActivity : AppCompatActivity() {
                 // Residual: window.open("") popups that document.write in place never navigate
                 // here and keep the throwaway WebView until process death.
                 val hit = WebView(view.context)
+                bindProfile(hit, currentEngineName())
                 var hitDone = false
                 hit.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
@@ -331,7 +354,7 @@ class MainActivity : AppCompatActivity() {
         // cookies are enabled so the WebView stores cookies set across domains during the
         // login flow; getCookie(url) reads back cookies scoped to that URL's domain, and
         // the structured share format (COK-30) queries multiple domains in one share.
-        val cm = CookieManager.getInstance()
+        val cm = currentCookieManager() ?: return
         cm.setAcceptCookie(true)
         cm.setAcceptThirdPartyCookies(webView, true)
     }
@@ -423,6 +446,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Reads session cookies and shares them (PRD §4.4, multi-domain COK-30). */
     private fun onExtractCookies() {
+        if (!profilesSupported || !::webView.isInitialized) {
+            Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
         if (isStructuredCookieFormat()) {
             structuredDocument(notifyNoSession = true) { document ->
                 if (document == null) {
@@ -492,20 +519,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun cookieReader(): ProfileCookieReader? {
+        val cm = currentCookieManager() ?: return null
+        return ProfileCookieReader { url -> cm.getCookie(url) }
+    }
+
     private fun extractCookiesFlat(): String =
-        webView.url?.let { CookieManager.getInstance().getCookie(it) }.orEmpty()
+        cookieReader()?.flat(webView.url).orEmpty()
 
     private fun extractCookiesStructured(): String? {
-        val cm = CookieManager.getInstance()
-        // a null loaded URL (no page yet) must not hide the extra-domains jar: only
-        // the loaded source is dropped, the configured sources are always consulted
-        val loadedUrl = webView.url
-        val sources = listOfNotNull(
-            loadedUrl?.let { it to cm.getCookie(it) },
-        ) + extraUrlsRepo.load().map { it to cm.getCookie(it) }
-        val cookies = CookieCollector.collect(sources)
-        if (cookies.isEmpty()) return null
-        return CookieCollector.toJson(cookies)
+        val loadedUrl = if (::webView.isInitialized) webView.url else null
+        return cookieReader()?.structured(loadedUrl, extraUrlsRepo.load())
     }
 
     private fun shareCookies(cookies: String) =
@@ -617,7 +641,9 @@ class MainActivity : AppCompatActivity() {
             applyCaptureSurface()
             return
         }
-        capture = url?.let { Capture(it, webView.url, at, shared) }
+        capture = url?.let {
+            Capture(it, if (::webView.isInitialized && webViewAlive) webView.url else null, at, shared)
+        }
         captureHandler.removeCallbacksAndMessages(null)
         capture?.let { armCaptureExpiry(it.at) }
         applyCaptureSurface()
@@ -852,11 +878,13 @@ class MainActivity : AppCompatActivity() {
         // Storage is wiped synchronously (so the wipe lands even if the activity dies before
         // the cookie callback); page JS still alive in that window could re-persist, which
         // the reload right after makes visible.
-        WebStorage.getInstance().deleteAllData()
+        val cm = currentCookieManager() ?: return
+        WebViewCompat.getProfile(webView).webStorage.deleteAllData()
+        if (::webView.isInitialized) webView.clearCache(true)
         val url = currentNetworkUrl()
         // removeAllCookies covers session cookies too (they are a subset); the callback can
         // arrive after onDestroy, so touch the UI only while the activity lives.
-        CookieManager.getInstance().removeAllCookies {
+        cm.removeAllCookies {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 setCaptured(null) // the confirmed wipe starts every login over, capture included
@@ -1033,6 +1061,24 @@ class MainActivity : AppCompatActivity() {
         Api.Outcome.Err(503, "unavailable", "app not reachable on the UI thread (timeout or finishing)")
 
     private fun executeApi(cmd: Api.Command): Api.Outcome {
+        val needsBrowser = when (cmd) {
+            Api.Command.Info,
+            Api.Command.Bookmarks,
+            is Api.Command.BookmarkAdd,
+            is Api.Command.BookmarkDelete,
+            Api.Command.Template,
+            is Api.Command.TemplateSet,
+            is Api.Command.Console,
+            Api.Command.Capture -> false
+            else -> true
+        }
+        if (needsBrowser && !(profilesSupported && ::webView.isInitialized)) {
+            return Api.Outcome.Err(
+                503,
+                "profiles_unsupported",
+                "isolated browser profiles are not available",
+            )
+        }
         return when (cmd) {
         Api.Command.Info -> Api.Outcome.Ok(200, Api.infoJson(BuildConfig.VERSION_NAME))
         Api.Command.Status ->
@@ -1102,7 +1148,7 @@ class MainActivity : AppCompatActivity() {
                 }, 1200)
             } else {
                 val url = webView.url
-                val cookies = url?.let { CookieManager.getInstance().getCookie(it) }
+                val cookies = url?.let { currentCookieManager()?.getCookie(it) }
                 f.complete(
                     Api.Outcome.Ok(
                         200,
@@ -1398,6 +1444,7 @@ class MainActivity : AppCompatActivity() {
         val desktop = isDesktopSite()
         val entries = listOf<Pair<String, () -> Unit>>(
             getString(R.string.guide_menu) to { loadUrl(GUIDE_URL) },
+            getString(R.string.profiles_menu) to { showProfileManager() },
             getString(R.string.bookmarks_title) to { showBookmarks() },
             getString(R.string.dev_title) to { showDeveloperOptions() },
             getString(R.string.monitor_title) to { showMonitorDialog() },
@@ -1546,8 +1593,277 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadUrl(url: String) {
+        if (!::webView.isInitialized) {
+            Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
         urlField.setText(url)
         commitUrl(url)
+    }
+
+    private fun applyUnsupportedBrowser() {
+        unsupportedPanel.visibility = View.VISIBLE
+        profileButton.visibility = View.GONE
+        shareFab.isEnabled = false
+        urlField.isEnabled = false
+        findViewById<Button>(R.id.go_button).isEnabled = false
+    }
+
+    private fun updateProfileButton() {
+        val name = profileState?.selected()?.displayName ?: getString(R.string.profiles_menu)
+        profileButton.text = name
+    }
+
+    private fun currentEngineName(): String =
+        profileState?.selected()?.engineName ?: BrowserProfiles.DEFAULT_ENGINE
+
+    private fun currentCookieManager(): android.webkit.CookieManager? {
+        if (!profilesSupported || !::webView.isInitialized || !webViewAlive) return null
+        return WebViewCompat.getProfile(webView).cookieManager
+    }
+
+    private fun bindProfile(target: WebView, engineName: String) {
+        WebViewCompat.setProfile(target, engineName)
+    }
+
+    private fun attachBoundWebView(engineName: String, restoreState: Bundle? = null) {
+        destroyBoundWebView()
+        val wv = WebView(this)
+        bindProfile(wv, engineName)
+        webView = wv
+        webViewAlive = true
+        webViewHost.addView(
+            wv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        configureWebView()
+        if (restoreState != null) {
+            wv.restoreState(restoreState)
+            backCallback.isEnabled = wv.canGoBack()
+        }
+    }
+
+    private fun destroyBoundWebView() {
+        if (!::webView.isInitialized || !webViewAlive) return
+        persistSelectedUrl()
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.destroy()
+        webViewAlive = false
+    }
+
+    private fun persistSelectedUrl() {
+        val state = profileState ?: return
+        if (!::webView.isInitialized || !webViewAlive) return
+        val url = webView.url?.takeIf { isLoadableUrl(it) }
+        val next = BrowserProfiles.saveLastUrl(state, url)
+        profileState = next
+        profilesRepo.save(next)
+    }
+
+    private fun flushPendingEngineDeletes() {
+        val state = profileState ?: return
+        if (state.pendingDeletes.isEmpty()) return
+        var next = state
+        val store = try {
+            ProfileStore.getInstance()
+        } catch (_: UnsupportedOperationException) {
+            return
+        }
+        for (name in state.pendingDeletes) {
+            try {
+                store.deleteProfile(name)
+                next = BrowserProfiles.clearPendingDelete(next, name)
+            } catch (_: IllegalStateException) {
+                // still loaded in this process; retry on the next cold start
+            } catch (_: IllegalArgumentException) {
+                next = BrowserProfiles.clearPendingDelete(next, name)
+            }
+        }
+        if (next != state) {
+            profileState = next
+            profilesRepo.save(next)
+        }
+    }
+
+    private fun showProfileManager() {
+        if (!profilesSupported) {
+            Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        val state = profileState ?: return
+        val labels = state.profiles.map { profile ->
+            val mark = if (profile.id == state.selectedId) "✓ " else ""
+            mark + profile.displayName
+        } + getString(R.string.profiles_create)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.profiles_title)
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which >= state.profiles.size) showCreateProfile()
+                else showProfileActions(state.profiles[which])
+            }
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun showProfileActions(profile: BrowserProfile) {
+        val actions = mutableListOf(
+            getString(R.string.profiles_switch) to { switchToProfile(profile.id) },
+            getString(R.string.profiles_rename) to { showRenameProfile(profile) },
+        )
+        val canDelete = profile.engineName != BrowserProfiles.DEFAULT_ENGINE &&
+            (profileState?.profiles?.size ?: 0) > 1
+        if (canDelete) {
+            actions.add(getString(R.string.profiles_delete) to { confirmDeleteProfile(profile) })
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(profile.displayName)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second()
+            }
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun showCreateProfile() {
+        val input = nameField(BrowserProfiles.suggestedName(profileState ?: return))
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.profiles_create_title)
+            .setView(padded(input))
+            .setPositiveButton(R.string.profiles_create) { _, _ ->
+                val id = java.util.UUID.randomUUID().toString()
+                when (val outcome = BrowserProfiles.create(
+                    profileState ?: return@setPositiveButton,
+                    input.text.toString(),
+                    id,
+                    BrowserProfiles.engineNameFor(id),
+                    System.currentTimeMillis(),
+                )) {
+                    is BrowserProfileOutcome.Ok -> {
+                        profileState = outcome.state
+                        profilesRepo.save(outcome.state)
+                        Toast.makeText(this, R.string.toast_profile_created, Toast.LENGTH_SHORT).show()
+                    }
+                    is BrowserProfileOutcome.Err -> toastProfileError(outcome.error)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun showRenameProfile(profile: BrowserProfile) {
+        val input = nameField(profile.displayName)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.profiles_rename_title)
+            .setView(padded(input))
+            .setPositiveButton(R.string.profiles_rename) { _, _ ->
+                when (val outcome = BrowserProfiles.rename(
+                    profileState ?: return@setPositiveButton,
+                    profile.id,
+                    input.text.toString(),
+                )) {
+                    is BrowserProfileOutcome.Ok -> {
+                        profileState = outcome.state
+                        profilesRepo.save(outcome.state)
+                        updateProfileButton()
+                        Toast.makeText(this, R.string.toast_profile_renamed, Toast.LENGTH_SHORT).show()
+                    }
+                    is BrowserProfileOutcome.Err -> toastProfileError(outcome.error)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun confirmDeleteProfile(profile: BrowserProfile) {
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.profiles_delete_title)
+            .setMessage(R.string.profiles_delete_message)
+            .setPositiveButton(R.string.profiles_delete_confirm) { _, _ -> deleteProfile(profile) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun deleteProfile(profile: BrowserProfile) {
+        val state = profileState ?: return
+        if (profile.id == state.selectedId) {
+            val other = state.profiles.firstOrNull { it.id != profile.id } ?: return
+            switchToProfile(other.id)
+        }
+        when (val outcome = BrowserProfiles.delete(profileState ?: return, profile.id)) {
+            is BrowserProfileOutcome.Err -> toastProfileError(outcome.error)
+            is BrowserProfileOutcome.Ok -> {
+                profileState = outcome.state
+                profilesRepo.save(outcome.state)
+                flushPendingEngineDeletes()
+                updateProfileButton()
+                Toast.makeText(this, R.string.toast_profile_deleted, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun switchToProfile(id: String) {
+        val state = profileState ?: return
+        if (id == state.selectedId && ::webView.isInitialized) return
+        val previousUrl = if (::webView.isInitialized) webView.url?.takeIf { isLoadableUrl(it) } else null
+        when (val outcome = BrowserProfiles.select(state, id, previousUrl)) {
+            is BrowserProfileOutcome.Err -> toastProfileError(outcome.error)
+            is BrowserProfileOutcome.Ok -> {
+                setCaptured(null)
+                profileState = outcome.state
+                profilesRepo.save(outcome.state)
+                val dest = outcome.state.selected() ?: return
+                attachBoundWebView(dest.engineName)
+                val destUrl = dest.lastUrl ?: getString(R.string.default_url)
+                urlField.setText(destUrl)
+                commitUrl(destUrl)
+                updateProfileButton()
+                Toast.makeText(
+                    this,
+                    getString(R.string.toast_profile_switched_fmt, dest.displayName),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    private fun toastProfileError(error: BrowserProfileError) {
+        val res = when (error) {
+            BrowserProfileError.BLANK_NAME -> R.string.profiles_error_blank
+            BrowserProfileError.DUPLICATE_NAME -> R.string.profiles_error_duplicate
+            BrowserProfileError.NOT_FOUND -> R.string.profiles_error_missing
+            BrowserProfileError.LAST_PROFILE -> R.string.profiles_error_last
+            BrowserProfileError.DEFAULT_ENGINE -> R.string.profiles_error_default
+        }
+        Toast.makeText(this, res, Toast.LENGTH_LONG).show()
+    }
+
+    private fun nameField(value: String): EditText = EditText(this).apply {
+        setText(value)
+        hint = getString(R.string.profiles_name_hint)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        setSelection(text.length)
+        filters = arrayOf(InputFilter.LengthFilter(80))
+    }
+
+    private fun padded(child: View): LinearLayout {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(
+                child,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
     }
 
     companion object {

@@ -9,7 +9,8 @@
 ## 2. Core Features
 * **Dynamic Web Navigation:** An address bar allowing the user to input and load target URLs.
 * **Manual Authentication:** A WebView configured to handle modern web standards, JavaScript, and DOM storage, supporting password, 2FA/OTP, and SSO-redirect logins. (Passkeys do not work in this WebView; see §4.3. The Chrome mode of §4.6 covers passkey-only logins by signing in inside Chrome.)
-* **Session Extraction:** One-tap retrieval of all session cookies for the currently loaded domain.
+* **Session Extraction:** One-tap retrieval of all session cookies for the currently loaded domain, from the selected browser profile only.
+* **Dynamic browser profiles:** Users create, rename, delete, and switch unlimited in-app profiles. Each profile keeps an independent persistent session (cookies, site storage, cache, authentication). The feature is website-agnostic. When the WebView provider cannot isolate profiles, the app fails closed with a clear message and does not start a shared in-app session.
 * **Native Sharing:** Integration with the Android share sheet to send extracted cookies to messaging apps or the clipboard.
 * **Chrome Mode (experimental):** A second, non-exported screen reads session cookies from the phone's real Chrome over the local wireless-debugging ADB channel, after a manual sign-in in Chrome itself (passkeys included). Scope and constraints in §4.6.
 
@@ -31,9 +32,10 @@ A second, non-exported screen (`BrowserSessionActivity`) hosts the experimental 
 ### 4.2. Required APIs and Dependencies
 * `android.webkit.WebView` — render the web application.
 * `android.webkit.WebViewClient` — force links to open in-app rather than the system browser.
-* `android.webkit.CookieManager` — the singleton used to extract session state.
+* `android.webkit.WebView` plus AndroidX WebKit Multi-Profile (`ProfileStore`, `Profile`, `WebViewCompat.setProfile`) when `WebViewFeature.MULTI_PROFILE` is supported.
+* Per-profile `Profile.getCookieManager()` / `Profile.getWebStorage()` — never the process-wide singletons for profile-specific extract, clear, or debug reads when Multi-Profile is on.
 * `android.content.Intent` — specifically `Intent.ACTION_SEND` to pass extracted data to other apps.
-* No authentication-bridge dependencies; passkeys/WebAuthn are not supported in the app's WebView (see §4.3). Plain `WebView` + `CookieManager` + `Intent` suffice.
+* No authentication-bridge dependencies; passkeys/WebAuthn are not supported in the app's WebView (see §4.3).
 
 ### 4.3. WebView Configuration & Passkey/WebAuthn (not supported)
 Initialize the WebView with JavaScript and DOM storage enabled:
@@ -48,9 +50,17 @@ A passkey bridge (COK-1.3) was implemented and verified on-device, then **remove
 Password, 2FA/OTP, and SSO-redirect logins are unaffected and fully supported in the WebView. Passkey-only logins are served by the Chrome mode (§4.6): the sign-in happens in Chrome itself, so passkey support is Chrome's, and this app only reads the resulting cookies.
 
 ### 4.4. Extraction Logic
-Bind to the FAB click listener. On tap, read the current URL from the WebView and pass it to the CookieManager.
-* Method: `CookieManager.getInstance().getCookie(currentUrl)`
+Bind to the FAB click listener. On tap, read the current URL from the WebView and pass it to the **selected profile's** cookie manager (`Profile.getCookieManager().getCookie(currentUrl)`).
 * Error handling: if the return value is null or empty, show a `Toast`: "No cookies found for this session."
+* Structured extra-domain collection uses the same profile cookie manager for every source URL.
+
+### 4.4.1. Browser profiles
+* Runtime gate: `WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)`.
+* Assign `WebViewCompat.setProfile` before navigation or session access. Switching destroys and recreates the WebView.
+* First user-visible profile maps to the engine Default profile so upgrades keep the existing session. That engine profile cannot be deleted. Additional profiles use `ce_<uuid>` names and can be deleted after their WebView is gone (pending deletes retry on the next process start if the engine still has the profile loaded).
+* No app-imposed maximum profile count.
+* Clear session wipes only the selected profile.
+* Unsupported devices: persistent message, no shared in-app WebView session, Chrome mode (debug) remains a separate labeled path.
 
 ### 4.5. Sharing Logic
 Take the CookieManager output string and build a share intent:
