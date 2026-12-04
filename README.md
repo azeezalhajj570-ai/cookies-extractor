@@ -11,6 +11,11 @@ exactly like in a normal browser, then tap one button to pull the session cookie
 ## What it does
 - Address bar + in-app WebView (links stay inside the app, including ones that
   ask for a new window).
+- **Browser profiles**: create, rename, delete, and switch isolated sessions
+  (cookies, site storage, and logins). Unlimited profiles, website-agnostic.
+  Cookie share and Clear session apply only to the selected profile. If the
+  device WebView cannot isolate profiles, the app shows that and does not start
+  a shared in-app session.
 - Log in manually with **password / 2FA / OTP** (and most SSO-redirect flows).
 - **FAB** → extracts cookies and sends them through the Android **share sheet**
   (messaging apps, clipboard, etc.). Default since v2: the structured multi-domain JSON
@@ -71,7 +76,7 @@ exactly like in a normal browser, then tap one button to pull the session cookie
 
 ## What it does NOT do
 - **Passkeys / WebAuthn do not work in the app's WebView.** Android's security model only lets the system browser, apps the site asset-links to itself, or browser apps the credential provider trusts assert passkey credentials for an origin; each provider keeps its own trusted-caller list, and Google Password Manager additionally requires Google's privileged-app approval. A third-party WebView app like this one does not qualify; use a password/OTP login, or sign in inside Chrome itself through the experimental Chrome mode. See `PRD.md` §4.3.
-- No headless automation, no covert cross-app cookie reading, no root. The main flow reads cookies only from the app's own WebView through the public `CookieManager` API; the experimental Chrome mode reads Chrome's cookies only over the wireless-debugging channel you pair yourself, limited to the URLs you authorize for one extraction (see below).
+- No headless automation, no covert cross-app cookie reading, no root. The main flow reads cookies only from the selected in-app WebView profile through that profile's cookie manager; the experimental Chrome mode reads Chrome's cookies only over the wireless-debugging channel you pair yourself, limited to the URLs you authorize for one extraction (see below).
 
 ## Build & run
 Requirements: JDK 21, Android SDK (`compileSdk`/`targetSdk` 36).

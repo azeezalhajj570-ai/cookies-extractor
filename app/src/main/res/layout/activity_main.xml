@@ -46,6 +46,22 @@
                 android:paddingEnd="12dp"
                 android:text="@string/go" />
 
+            <Button
+                android:id="@+id/profile_btn"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:contentDescription="@string/profiles_button_cd"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="120dp"
+                android:minWidth="0dp"
+                android:minHeight="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/profiles_menu" />
+
             <!-- COK-27: low-frequency actions behind one overflow menu -->
             <ImageButton
                 android:id="@+id/overflow_btn"
@@ -105,12 +121,23 @@
                 app:tint="#FFFFFF" />
         </LinearLayout>
 
-        <!-- Main content: WebView fills all remaining space (PRD §3) -->
-        <WebView
-            android:id="@+id/webview"
+        <!-- Main content: WebView is created in code and bound to a profile
+             before navigation. The host also shows the fail-closed message. -->
+        <FrameLayout
+            android:id="@+id/webview_host"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/unsupported_profiles"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="16dp"
+                android:text="@string/profiles_unsupported_message"
+                android:textIsSelectable="true"
+                android:visibility="gone" />
+        </FrameLayout>
 
     </LinearLayout>
 
