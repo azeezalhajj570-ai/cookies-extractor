@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cookie Extractor</string>
+    <string name="app_name">FlowX Connector</string>
     <string name="url_hint">Entrez une URL</string>
     <string name="go">Aller</string>
     <string name="toast_no_cookies">Aucun cookie trouvé pour cette session.</string>

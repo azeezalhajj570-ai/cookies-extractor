@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Cookie Extractor</string>
+    <string name="app_name">FlowX Connector</string>
     <string name="url_hint">Enter a URL</string>
     <string name="go">Go</string>
     <string name="default_url">https://x.com</string>

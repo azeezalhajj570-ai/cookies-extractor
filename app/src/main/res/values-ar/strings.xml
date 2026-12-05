@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">مستخرج الجلسات</string>
+    <string name="app_name">FlowX Connector</string>
     <string name="url_hint">أدخل رابطاً</string>
     <string name="go">انتقال</string>
     <string name="toast_no_cookies">لم يتم العثور على ملفات تعريف ارتباط لهذه الجلسة.</string>
