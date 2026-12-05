@@ -1,6 +1,8 @@
 package com.cookiesextractor.app
 
 import android.app.Dialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -216,9 +218,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // COK-41/43: while a LIVE capture is held the FAB is the code share; with none
-        // held (after expiry or the visible handoff) it connects cookies to XFlow Odoo.
+        // held (after expiry or the visible handoff) it opens the auth_token & ct0 dialog.
         shareFab.setOnClickListener {
-            if (shareableCapture() != null) onShareCapturedRedirect() else onConnectToOdoo()
+            if (shareableCapture() != null) onShareCapturedRedirect() else showXTokensDialog()
         }
         // Long-press opens the XFlow Odoo connection settings (endpoint + Keystore token).
         shareFab.setOnLongClickListener { showOdooConnectSettings(); true }
@@ -446,6 +448,105 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Reads session cookies and shares them (PRD §4.4, multi-domain COK-30). */
+    private fun extractXTokenPair(): Pair<String?, String?> {
+        val reader = cookieReader() ?: return null to null
+        val urls = listOfNotNull(
+            if (::webView.isInitialized) webView.url else null,
+            "https://x.com",
+            "https://twitter.com",
+        ).distinct()
+        var authToken: String? = null
+        var ct0: String? = null
+        for (url in urls) {
+            val raw = reader.flat(url)
+            if (raw.isBlank()) continue
+            for (part in raw.split(";")) {
+                val idx = part.indexOf('=')
+                if (idx <= 0) continue
+                val key = part.substring(0, idx).trim()
+                val value = part.substring(idx + 1).trim()
+                if (value.isEmpty()) continue
+                if (key == "auth_token" && authToken == null) authToken = value
+                if (key == "ct0" && ct0 == null) ct0 = value
+            }
+        }
+        return authToken to ct0
+    }
+
+    private fun copyTokenToClipboard(label: String, value: String) {
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
+        Toast.makeText(this, getString(R.string.tokens_copied_fmt, label), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showXTokensDialog() {
+        if (!profilesSupported || !::webView.isInitialized) {
+            Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        val (authToken, ct0) = extractXTokenPair()
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val clipboardHint = getString(R.string.tokens_not_found)
+        for ((label, value) in listOf("auth_token" to authToken, "ct0" to ct0)) {
+            column.addView(
+                TextView(this).apply {
+                    text = label
+                    setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+                    textSize = 13f
+                },
+            )
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, (12 * resources.displayMetrics.density).toInt())
+            }
+            val valueView = TextView(this).apply {
+                text = value ?: clipboardHint
+                typeface = Typeface.MONOSPACE
+                textSize = 12f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                setTextIsSelectable(value != null)
+            }
+            row.addView(
+                valueView,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            val copyBtn = com.google.android.material.button.MaterialButton(
+                this,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle,
+            ).apply {
+                text = getString(R.string.tokens_copy)
+                isEnabled = value != null
+                isAllCaps = false
+                setOnClickListener {
+                    if (value != null) copyTokenToClipboard(label, value)
+                }
+            }
+            row.addView(
+                copyBtn,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginStart = (8 * resources.displayMetrics.density).toInt() },
+            )
+            column.addView(row)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tokens_dialog_title)
+            .setView(column)
+            .setPositiveButton(R.string.tokens_connect_odoo) { _, _ -> onConnectToOdoo() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showTracked(dialog)
+    }
+
     private fun onConnectToOdoo() {
         if (!profilesSupported || !::webView.isInitialized) {
             Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()

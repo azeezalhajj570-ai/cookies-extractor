@@ -216,4 +216,9 @@
     <string name="connect_success_fmt">Connected to XFlow Odoo (%1$s)</string>
     <string name="connect_error_fmt">Connection failed: %1$s</string>
     <string name="connect_settings_saved">Connection settings saved securely.</string>
+    <string name="tokens_dialog_title">X Session Tokens</string>
+    <string name="tokens_not_found">(not found — sign in to x.com first)</string>
+    <string name="tokens_copy">Copy</string>
+    <string name="tokens_copied_fmt">%1$s copied.</string>
+    <string name="tokens_connect_odoo">Connect to Odoo</string>
 </resources>

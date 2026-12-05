@@ -52,4 +52,9 @@
     <string name="connect_success_fmt">تم الربط بنظام XFlow Odoo (%1$s)</string>
     <string name="connect_error_fmt">فشل الاتصال: %1$s</string>
     <string name="connect_settings_saved">تم حفظ إعدادات الاتصال بأمان.</string>
+    <string name="tokens_dialog_title">رموز جلسة X</string>
+    <string name="tokens_not_found">(غير موجود — سجّل الدخول إلى x.com أولاً)</string>
+    <string name="tokens_copy">نسخ</string>
+    <string name="tokens_copied_fmt">تم نسخ %1$s.</string>
+    <string name="tokens_connect_odoo">ربط مع Odoo</string>
 </resources>

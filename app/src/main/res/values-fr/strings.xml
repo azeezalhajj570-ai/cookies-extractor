@@ -43,4 +43,9 @@
     <string name="connect_success_fmt">Connecté à XFlow Odoo (%1$s)</string>
     <string name="connect_error_fmt">Échec de connexion : %1$s</string>
     <string name="connect_settings_saved">Paramètres de connexion enregistrés en toute sécurité.</string>
+    <string name="tokens_dialog_title">Jetons de session X</string>
+    <string name="tokens_not_found">(introuvable — connectez-vous d\'abord à x.com)</string>
+    <string name="tokens_copy">Copier</string>
+    <string name="tokens_copied_fmt">%1$s copié.</string>
+    <string name="tokens_connect_odoo">Connecter à Odoo</string>
 </resources>
