@@ -1,0 +1,5 @@
+- Simplify top bar: set https://x.com as default URL, hide overflow menu, and style Go/Profile buttons
+- Add dropdown indicator and single-tap switch with rename/create/delete in profile selector
+- Replace Share button with Keystore-encrypted XFlow Odoo Connect (HTTPS POST + Bearer token)
+- Update app icon to X-Connect shield glyph
+- Add Arabic, Spanish, and French localizations
