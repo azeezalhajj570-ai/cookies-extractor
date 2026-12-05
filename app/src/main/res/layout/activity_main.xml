@@ -13,12 +13,16 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Top navigation bar: URL field + Go button (PRD §3) -->
+        <!-- Top navigation bar: URL field + Go button + Profile selector -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="6dp">
+            android:paddingStart="8dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp">
 
             <EditText
                 android:id="@+id/url_field"
@@ -26,43 +30,58 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:hint="@string/url_hint"
-                android:inputType="textUri"
                 android:imeOptions="actionGo"
+                android:inputType="textUri"
                 android:maxLines="1" />
 
-            <!-- COK-28: compact borderless Go. The Material default ate ~88dp of width for
-                 two letters; minWidth=0 with side padding keeps it narrow, while minHeight
-                 stays 48dp so the touch target fills the row (set by the taller URL field)
-                 instead of collapsing to the text line. -->
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/go_button"
-                style="@style/Widget.AppCompat.Button.Borderless"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="40dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="6dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:minHeight="48dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/go" />
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/go"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_go_text"
+                app:backgroundTint="@color/btn_go_bg"
+                app:cornerRadius="8dp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/profile_btn"
-                style="@style/Widget.AppCompat.Button.Borderless"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="40dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="6dp"
                 android:contentDescription="@string/profiles_button_cd"
                 android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxWidth="135dp"
                 android:maxLines="1"
-                android:maxWidth="120dp"
                 android:minWidth="0dp"
-                android:minHeight="48dp"
-                android:paddingStart="8dp"
+                android:paddingStart="12dp"
                 android:paddingEnd="8dp"
-                android:text="@string/profiles_menu" />
+                android:text="@string/profiles_menu"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_profile_text"
+                app:backgroundTint="@color/btn_profile_bg"
+                app:cornerRadius="8dp"
+                app:icon="@drawable/ic_arrow_drop_down"
+                app:iconGravity="end"
+                app:iconPadding="4dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/btn_profile_text"
+                app:strokeColor="@color/btn_profile_stroke"
+                app:strokeWidth="1dp" />
 
-            <!-- COK-27: low-frequency actions behind one overflow menu -->
+            <!-- COK-27: low-frequency actions behind one overflow menu (hidden in simplified UI) -->
             <ImageButton
                 android:id="@+id/overflow_btn"
                 android:layout_width="wrap_content"
@@ -71,7 +90,8 @@
                 android:contentDescription="@string/overflow_btn_cd"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:src="@android:drawable/ic_menu_more" />
+                android:src="@android:drawable/ic_menu_more"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- COK-41: persistent capture banner. A captured redirect never renders a
@@ -141,15 +161,16 @@
 
     </LinearLayout>
 
-    <!-- Action element: FAB anchored bottom-right. Cookie share by default; while a
-         capture is held MainActivity morphs it into the code share (COK-41). -->
+    <!-- Action element: FAB anchored bottom-right. Connects X session to XFlow Odoo. -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/share_fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:contentDescription="@string/share_cd"
-        app:srcCompat="@android:drawable/ic_menu_share" />
+        android:contentDescription="@string/connect_cd"
+        app:backgroundTint="@color/btn_go_bg"
+        app:srcCompat="@drawable/ic_connect"
+        app:tint="#FFFFFF" />
 
 </FrameLayout>

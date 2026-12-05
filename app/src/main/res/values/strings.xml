@@ -2,7 +2,7 @@
     <string name="app_name">Cookie Extractor</string>
     <string name="url_hint">Enter a URL</string>
     <string name="go">Go</string>
-    <string name="default_url">https://example.com</string>
+    <string name="default_url">https://x.com</string>
     <string name="share_cd">Extract and share session cookies</string>
     <string name="toast_no_cookies">No cookies found for this session.</string>
     <string name="share_preamble">Here are the extracted session cookies:\n\n%1$s</string>
@@ -201,4 +201,19 @@
     <string name="toast_profile_deleted">Profile deleted.</string>
     <string name="toast_profile_switched_fmt">Switched to %1$s.</string>
     <string name="toast_profiles_unsupported">Isolated browser profiles are not available on this device.</string>
+    <string name="profiles_rename_current">Rename current profile</string>
+    <string name="profiles_delete_current">Delete current profile</string>
+    <string name="connect_cd">Connect X account to XFlow Odoo</string>
+    <string name="connect_settings_title">XFlow Odoo Connection</string>
+    <string name="connect_endpoint_hint">Odoo HTTPS Endpoint URL</string>
+    <string name="connect_token_hint">Per-device API Token (Bearer)</string>
+    <string name="connect_token_saved_hint">Token stored securely in Keystore (leave blank to keep)</string>
+    <string name="connect_save">Save</string>
+    <string name="connect_save_and_connect">Save &amp; Connect</string>
+    <string name="connect_https_required">Endpoint URL must start with https://</string>
+    <string name="connect_token_required">Enter your per-device API token first.</string>
+    <string name="connect_in_progress">Connecting to XFlow Odoo…</string>
+    <string name="connect_success_fmt">Connected to XFlow Odoo (%1$s)</string>
+    <string name="connect_error_fmt">Connection failed: %1$s</string>
+    <string name="connect_settings_saved">Connection settings saved securely.</string>
 </resources>

@@ -100,6 +100,7 @@ class MainActivity : AppCompatActivity() {
     private val shareTemplateRepo by lazy { ShareTemplateRepository(this) }
     private val extraUrlsRepo by lazy { ExtraUrlsRepository(this) }
     private val profilesRepo by lazy { BrowserProfilesRepository(this) }
+    private val odooConnectRepo by lazy { OdooConnectRepository(this) }
     private var profilesSupported = false
     private var profileState: BrowserProfileState? = null
     private var webViewAlive = false
@@ -215,12 +216,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         // COK-41/43: while a LIVE capture is held the FAB is the code share; with none
-        // held (after expiry or the visible handoff) it shares cookies.
+        // held (after expiry or the visible handoff) it connects cookies to XFlow Odoo.
         shareFab.setOnClickListener {
-            if (shareableCapture() != null) onShareCapturedRedirect() else onExtractCookies()
+            if (shareableCapture() != null) onShareCapturedRedirect() else onConnectToOdoo()
         }
-        // Long-press opens the share-message template editor instead of sharing (COK-15).
-        shareFab.setOnLongClickListener { showTemplateEditor(); true }
+        // Long-press opens the XFlow Odoo connection settings (endpoint + Keystore token).
+        shareFab.setOnLongClickListener { showOdooConnectSettings(); true }
         overflowButton.setOnClickListener { showOverflowMenu() }
 
         // First-frame surfaces must not depend on the XML defaults mirroring the null
@@ -445,6 +446,122 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Reads session cookies and shares them (PRD §4.4, multi-domain COK-30). */
+    private fun onConnectToOdoo() {
+        if (!profilesSupported || !::webView.isInitialized) {
+            Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        val token = odooConnectRepo.loadToken()
+        val endpoint = odooConnectRepo.getEndpointUrl()
+        if (token.isNullOrBlank() || !OdooConnectRepository.isValidHttpsUrl(endpoint)) {
+            showOdooConnectSettings(connectAfterSave = true)
+            return
+        }
+        val pageUrl = webView.url
+        val profileName = profileState?.selected()?.displayName ?: "X Account"
+
+        val sendPayload: (String?) -> Unit = { payload ->
+            if (payload.isNullOrBlank()) {
+                Toast.makeText(this, R.string.toast_no_cookies, Toast.LENGTH_SHORT).show()
+            } else {
+                shareFab.isEnabled = false
+                Toast.makeText(this, R.string.connect_in_progress, Toast.LENGTH_SHORT).show()
+                Thread {
+                    val result = OdooConnectClient.connect(
+                        endpointUrl = endpoint,
+                        bearerToken = token,
+                        pageUrl = pageUrl,
+                        profileName = profileName,
+                        cookiesPayload = payload,
+                    )
+                    runOnUiThread {
+                        shareFab.isEnabled = true
+                        when (result) {
+                            is OdooConnectResult.Success -> {
+                                val label = result.handle.takeIf { it.isNotBlank() }?.let { "@$it" }
+                                    ?: result.accountName.ifBlank { profileName }
+                                Toast.makeText(
+                                    this,
+                                    getString(R.string.connect_success_fmt, label),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            is OdooConnectResult.Error -> {
+                                Toast.makeText(
+                                    this,
+                                    getString(R.string.connect_error_fmt, result.reason),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                        }
+                    }
+                }.start()
+            }
+        }
+
+        if (isStructuredCookieFormat()) {
+            structuredDocument(notifyNoSession = false, callback = sendPayload)
+        } else {
+            sendPayload(extractCookiesFlat().ifBlank { null })
+        }
+    }
+
+    private fun showOdooConnectSettings(connectAfterSave: Boolean = false) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val urlInput = EditText(this).apply {
+            setText(odooConnectRepo.getEndpointUrl())
+            hint = getString(R.string.connect_endpoint_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            maxLines = 1
+        }
+        val hasExistingToken = odooConnectRepo.hasToken()
+        val tokenInput = EditText(this).apply {
+            hint = getString(
+                if (hasExistingToken) R.string.connect_token_saved_hint else R.string.connect_token_hint
+            )
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            maxLines = 1
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            addView(urlInput, lp)
+            addView(tokenInput, lp)
+        }
+        val positiveLabel = if (connectAfterSave) R.string.connect_save_and_connect else R.string.connect_save
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.connect_settings_title)
+            .setView(column)
+            .setPositiveButton(positiveLabel) { _, _ ->
+                val urlText = urlInput.text.toString().trim()
+                if (!OdooConnectRepository.isValidHttpsUrl(urlText)) {
+                    Toast.makeText(this, R.string.connect_https_required, Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val tokenText = tokenInput.text.toString().trim()
+                if (tokenText.isEmpty() && !hasExistingToken) {
+                    Toast.makeText(this, R.string.connect_token_required, Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                odooConnectRepo.saveEndpointUrl(urlText)
+                if (tokenText.isNotEmpty()) {
+                    odooConnectRepo.saveToken(tokenText)
+                }
+                if (connectAfterSave) {
+                    onConnectToOdoo()
+                } else {
+                    Toast.makeText(this, R.string.connect_settings_saved, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        showTracked(dialog)
+    }
+
     private fun onExtractCookies() {
         if (!profilesSupported || !::webView.isInitialized) {
             Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
@@ -680,13 +797,13 @@ class MainActivity : AppCompatActivity() {
         val held = capture
         val active = shareableCapture() != null
         shareFab.setImageResource(
-            if (active) android.R.drawable.ic_menu_send else android.R.drawable.ic_menu_share
+            if (active) android.R.drawable.ic_menu_send else R.drawable.ic_connect
         )
         shareFab.backgroundTintList =
             if (active) ColorStateList.valueOf(getColor(R.color.capture_banner_bg))
             else defaultFabTint
         shareFab.contentDescription =
-            getString(if (active) R.string.share_capture_cd else R.string.share_cd)
+            getString(if (active) R.string.share_capture_cd else R.string.connect_cd)
         captureBanner.visibility = if (held != null) View.VISIBLE else View.GONE
         if (held == null) return
         captureBanner.backgroundTintList = ColorStateList.valueOf(
@@ -1694,17 +1811,38 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val state = profileState ?: return
-        val labels = state.profiles.map { profile ->
+        val selected = state.selected()
+        val canDeleteSelected = selected != null &&
+            selected.engineName != BrowserProfiles.DEFAULT_ENGINE &&
+            state.profiles.size > 1
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        for (profile in state.profiles) {
             val mark = if (profile.id == state.selectedId) "✓ " else ""
-            mark + profile.displayName
-        } + getString(R.string.profiles_create)
+            items.add((mark + profile.displayName) to { switchToProfile(profile.id) })
+        }
+        if (selected != null) {
+            items.add(getString(R.string.profiles_rename_current) to { showRenameProfile(selected) })
+        }
+        if (canDeleteSelected && selected != null) {
+            items.add(getString(R.string.profiles_delete_current) to { confirmDeleteProfile(selected) })
+        }
+        items.add(getString(R.string.profiles_create) to { showCreateProfile() })
+
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.profiles_title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                if (which >= state.profiles.size) showCreateProfile()
-                else showProfileActions(state.profiles[which])
+            .setItems(items.map { it.first }.toTypedArray()) { _, which ->
+                items[which].second()
             }
             .create()
+        dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
+            if (position < state.profiles.size) {
+                dialog.dismiss()
+                showProfileActions(state.profiles[position])
+                true
+            } else {
+                false
+            }
+        }
         showTracked(dialog)
     }
 

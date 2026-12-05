@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cookie Extractor</string>
+    <string name="url_hint">Entrez une URL</string>
+    <string name="go">Aller</string>
+    <string name="toast_no_cookies">Aucun cookie trouvé pour cette session.</string>
+    <string name="toast_scheme_not_loadable">Le navigateur ne peut pas charger ce type d\'URL.</string>
+    <string name="profiles_menu">Profils</string>
+    <string name="profiles_title">Profils du navigateur</string>
+    <string name="profiles_button_cd">Profil actuel du navigateur</string>
+    <string name="profiles_create">Créer un profil</string>
+    <string name="profiles_switch">Basculer vers ce profil</string>
+    <string name="profiles_rename">Renommer</string>
+    <string name="profiles_delete">Supprimer</string>
+    <string name="profiles_name_hint">Nom du profil</string>
+    <string name="profiles_create_title">Nouveau profil</string>
+    <string name="profiles_rename_title">Renommer le profil</string>
+    <string name="profiles_delete_title">Supprimer le profil ?</string>
+    <string name="profiles_delete_message">Les cookies et données de ce profil seront supprimés. Les autres profils restent inchangés.</string>
+    <string name="profiles_delete_confirm">Supprimer</string>
+    <string name="profiles_error_blank">Entrez un nom.</string>
+    <string name="profiles_error_duplicate">Ce nom est déjà utilisé.</string>
+    <string name="profiles_error_last">Conservez au moins un profil.</string>
+    <string name="profiles_error_default">Le profil d\'origine ne peut pas être supprimé.</string>
+    <string name="profiles_error_missing">Ce profil n\'est plus disponible.</string>
+    <string name="toast_profile_created">Profil créé.</string>
+    <string name="toast_profile_renamed">Profil renommé.</string>
+    <string name="toast_profile_deleted">Profil supprimé.</string>
+    <string name="toast_profile_switched_fmt">Basculé vers %1$s.</string>
+    <string name="toast_profiles_unsupported">Les profils isolés ne sont pas disponibles sur cet appareil.</string>
+    <string name="profiles_rename_current">Renommer le profil actuel</string>
+    <string name="profiles_delete_current">Supprimer le profil actuel</string>
+    <string name="connect_cd">Connecter le compte X à XFlow Odoo</string>
+    <string name="connect_settings_title">Connexion XFlow Odoo</string>
+    <string name="connect_endpoint_hint">URL HTTPS du point de terminaison Odoo</string>
+    <string name="connect_token_hint">Jeton API par appareil (Bearer)</string>
+    <string name="connect_token_saved_hint">Jeton stocké dans Keystore (laisser vide pour conserver)</string>
+    <string name="connect_save">Enregistrer</string>
+    <string name="connect_save_and_connect">Enregistrer et Connecter</string>
+    <string name="connect_https_required">L\'URL doit commencer par https://</string>
+    <string name="connect_token_required">Entrez d\'abord votre jeton API par appareil.</string>
+    <string name="connect_in_progress">Connexion à XFlow Odoo…</string>
+    <string name="connect_success_fmt">Connecté à XFlow Odoo (%1$s)</string>
+    <string name="connect_error_fmt">Échec de connexion : %1$s</string>
+    <string name="connect_settings_saved">Paramètres de connexion enregistrés en toute sécurité.</string>
+</resources>
