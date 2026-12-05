@@ -1,0 +1,1 @@
+- Show auth_token and ct0 with individual Copy buttons when tapping the Link button, alongside Connect to Odoo
