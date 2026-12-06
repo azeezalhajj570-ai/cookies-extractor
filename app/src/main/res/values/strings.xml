@@ -221,4 +221,8 @@
     <string name="tokens_copy">Copy</string>
     <string name="tokens_copied_fmt">%1$s copied.</string>
     <string name="tokens_connect_odoo">Connect to Odoo</string>
+    <string name="lang_btn_cd">Change language</string>
+    <string name="lang_dialog_title">Language</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_code">EN</string>
 </resources>

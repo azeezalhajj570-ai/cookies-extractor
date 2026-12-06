@@ -44,6 +44,8 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
@@ -164,6 +166,7 @@ class MainActivity : AppCompatActivity() {
     private var entryUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applySavedLocale()
         super.onCreate(savedInstanceState)
         // COK-48.5: the debug adapter for the Chrome mode registers at process
         // start; release sees no installer class and the provider stays null
@@ -188,7 +191,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.capture_banner_dismiss)
             .setOnClickListener { setCaptured(null) }
         val goButton: Button = findViewById(R.id.go_button)
+        val langButton: Button = findViewById(R.id.lang_btn)
         val overflowButton: ImageButton = findViewById(R.id.overflow_btn)
+        langButton.setOnClickListener { showLanguagePicker() }
 
         profilesSupported = BrowserProfileGate.isSupported()
         profileButton.setOnClickListener { showProfileManager() }
@@ -222,8 +227,6 @@ class MainActivity : AppCompatActivity() {
         shareFab.setOnClickListener {
             if (shareableCapture() != null) onShareCapturedRedirect() else showXTokensDialog()
         }
-        // Long-press opens the XFlow Odoo connection settings (endpoint + Keystore token).
-        shareFab.setOnLongClickListener { showOdooConnectSettings(); true }
         overflowButton.setOnClickListener { showOverflowMenu() }
 
         // First-frame surfaces must not depend on the XML defaults mirroring the null
@@ -541,8 +544,40 @@ class MainActivity : AppCompatActivity() {
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.tokens_dialog_title)
             .setView(column)
-            .setPositiveButton(R.string.tokens_connect_odoo) { _, _ -> onConnectToOdoo() }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        showTracked(dialog)
+    }
+
+    private fun applySavedLocale() {
+        val saved = getPreferences(MODE_PRIVATE).getString(PREF_APP_LANG, null)
+        if (!saved.isNullOrEmpty() && AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(saved))
+        }
+    }
+
+    private fun showLanguagePicker() {
+        val options = listOf(
+            getString(R.string.lang_system) to "",
+            "English" to "en",
+            "العربية" to "ar",
+            "Español" to "es",
+            "Français" to "fr",
+        )
+        val current = getPreferences(MODE_PRIVATE).getString(PREF_APP_LANG, "") ?: ""
+        val labels = options.map { (label, tag) ->
+            if (tag == current) "✓ $label" else label
+        }.toTypedArray()
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.lang_dialog_title)
+            .setItems(labels) { _, which ->
+                val tag = options[which].second
+                getPreferences(MODE_PRIVATE).edit().putString(PREF_APP_LANG, tag).apply()
+                AppCompatDelegate.setApplicationLocales(
+                    if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList()
+                    else LocaleListCompat.forLanguageTags(tag),
+                )
+            }
             .create()
         showTracked(dialog)
     }
@@ -2199,6 +2234,7 @@ class MainActivity : AppCompatActivity() {
         private const val NAV_WAIT_LOAD_MS = 10_000L
         private const val PREF_STRUCTURED_COOKIES = "structured_cookies"
         private const val PREF_DESKTOP_SITE = "desktop_site"
+        private const val PREF_APP_LANG = "app_lang"
         private val DESKTOP_PLATFORM_REGEX = Regex("\\([^)]*\\)")
     }
 }

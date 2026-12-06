@@ -48,4 +48,8 @@
     <string name="tokens_copy">Copier</string>
     <string name="tokens_copied_fmt">%1$s copié.</string>
     <string name="tokens_connect_odoo">Connecter à Odoo</string>
+    <string name="lang_btn_cd">Changer de langue</string>
+    <string name="lang_dialog_title">Langue</string>
+    <string name="lang_system">Langue du système</string>
+    <string name="lang_code">FR</string>
 </resources>
