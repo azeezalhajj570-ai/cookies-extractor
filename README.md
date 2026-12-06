@@ -1,3 +1,16 @@
+# FlowX Connector (WebView Cookie Extractor)
+
+> **Download:** [https://apps.azeez-tech.com/](https://apps.azeez-tech.com/) (Latest: **v1.4.3**)
+
+An Android app for managing isolated `x.com` browser profiles, inspecting session tokens (`auth_token` and `ct0`) with one-tap copy, and optionally syncing sessions with XFlow Odoo.
+
+## FlowX Connector Highlights (v1.4.x)
+- **Simplified Top Bar:** `https://x.com` default URL, styled **Go** button, select-style **Profile** dropdown (tap to switch, create, rename, or delete; long-press a row for actions), and **Language** toggle (`EN`, `AR`, `ES`, `FR`, or System default).
+- **Session Token Viewer:** Tap the bottom-right Link button to view `auth_token` and `ct0` with individual **Copy** buttons.
+- **Localization:** Supports English, Arabic (`ar`), Spanish (`es`), and French (`fr`), selectable from the top bar or via the phone's system language.
+
+---
+
 # WebView Cookie Extractor
 
 A small Android app for **extracting your own session cookies** from a website after you
