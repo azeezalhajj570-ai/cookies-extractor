@@ -1,0 +1,1 @@
+- Add 1-click Odoo portal redirect (/my/x-accounts/app-connect) when no API token is configured
