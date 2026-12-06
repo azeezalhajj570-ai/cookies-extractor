@@ -552,14 +552,26 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.toast_profiles_unsupported, Toast.LENGTH_LONG).show()
             return
         }
-        val token = odooConnectRepo.loadToken()
+        val (authToken, ct0) = extractXTokenPair()
+        if (authToken.isNullOrBlank()) {
+            Toast.makeText(this, R.string.toast_no_cookies, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val profileName = profileState?.selected()?.displayName ?: "X Account"
         val endpoint = odooConnectRepo.getEndpointUrl()
-        if (token.isNullOrBlank() || !OdooConnectRepository.isValidHttpsUrl(endpoint)) {
+        val token = odooConnectRepo.loadToken()
+
+        // If a per-device Bearer token is configured, sync directly over HTTPS API;
+        // otherwise use the 1-click Odoo portal redirect (/my/x-accounts/app-connect).
+        if (token.isNullOrBlank()) {
+            showOdooPortalConnect(authToken, ct0.orEmpty(), profileName, endpoint)
+            return
+        }
+        if (!OdooConnectRepository.isValidHttpsUrl(endpoint)) {
             showOdooConnectSettings(connectAfterSave = true)
             return
         }
         val pageUrl = webView.url
-        val profileName = profileState?.selected()?.displayName ?: "X Account"
 
         val sendPayload: (String?) -> Unit = { payload ->
             if (payload.isNullOrBlank()) {
@@ -605,6 +617,66 @@ class MainActivity : AppCompatActivity() {
         } else {
             sendPayload(extractCookiesFlat().ifBlank { null })
         }
+    }
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun showOdooPortalConnect(
+        authToken: String,
+        ct0: String,
+        profileName: String,
+        configuredEndpoint: String,
+    ) {
+        val baseUri = Uri.parse(configuredEndpoint)
+        val scheme = baseUri.scheme?.takeIf { it.equals("https", ignoreCase = true) } ?: "https"
+        val authority = baseUri.encodedAuthority?.takeIf { it.isNotBlank() } ?: "azeez-tech.com"
+        val connectUrl = "$scheme://$authority/my/x-accounts/app-connect"
+
+        val portalWebView = WebView(this).apply {
+            bindProfile(this, currentEngineName())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (480 * resources.displayMetrics.density).toInt(),
+            )
+        }
+        var submitted = false
+        portalWebView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                val current = url ?: return
+                val parsed = Uri.parse(current)
+                val path = parsed.path.orEmpty()
+                if (!submitted && path == "/my/x-accounts/app-connect") {
+                    submitted = true
+                    val js = """
+                        (function() {
+                          var f = document.getElementById('xflow-connect-form');
+                          if (!f) return;
+                          document.getElementById('xflow_auth_token').value = ${org.json.JSONObject.quote(authToken)};
+                          document.getElementById('xflow_ct0').value = ${org.json.JSONObject.quote(ct0)};
+                          document.getElementById('xflow_profile_name').value = ${org.json.JSONObject.quote(profileName)};
+                          f.submit();
+                        })();
+                    """.trimIndent()
+                    view?.evaluateJavascript(js, null)
+                } else if (path.startsWith("/my/x-accounts") && parsed.getQueryParameter("status") == "success") {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.connect_success_fmt, profileName),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tokens_connect_odoo)
+            .setView(portalWebView)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnDismissListener { portalWebView.destroy() }
+        showTracked(dialog)
+        portalWebView.loadUrl(connectUrl)
     }
 
     private fun showOdooConnectSettings(connectAfterSave: Boolean = false) {
