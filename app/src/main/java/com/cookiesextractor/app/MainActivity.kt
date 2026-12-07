@@ -43,9 +43,12 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.io.ByteArrayOutputStream
@@ -85,6 +88,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var urlField: EditText
     private lateinit var shareFab: FloatingActionButton
+    private lateinit var linkXFab: MaterialButton
     private lateinit var captureBanner: View
     private lateinit var captureBannerText: TextView
     private lateinit var captureBannerShare: Button
@@ -95,6 +99,7 @@ class MainActivity : AppCompatActivity() {
     private val repo by lazy { BookmarksRepository(this) }
     private val shareTemplateRepo by lazy { ShareTemplateRepository(this) }
     private val extraUrlsRepo by lazy { ExtraUrlsRepository(this) }
+    private val flowXAuthRepo by lazy { FlowXAuthRepository(this) }
 
     // COK-12: every open dialog, last-shown last. Dialogs are separate windows, so the
     // debug channel's /tap and /screenshot must target the topmost one instead of the
@@ -164,9 +169,21 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
 
+        val rootContainer: View = findViewById(R.id.root_container)
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
         webView = findViewById(R.id.webview)
         urlField = findViewById(R.id.url_field)
         shareFab = findViewById(R.id.share_fab)
+        linkXFab = findViewById(R.id.link_x_fab)
         defaultFabTint = shareFab.backgroundTintList
         captureBanner = findViewById(R.id.capture_banner)
         captureBannerText = findViewById(R.id.capture_banner_text)
@@ -197,6 +214,7 @@ class MainActivity : AppCompatActivity() {
         }
         // Long-press opens the share-message template editor instead of sharing (COK-15).
         shareFab.setOnLongClickListener { showTemplateEditor(); true }
+        linkXFab.setOnClickListener { onLinkXClicked() }
         overflowButton.setOnClickListener { showOverflowMenu() }
 
         // First-frame surfaces must not depend on the XML defaults mirroring the null
@@ -276,6 +294,11 @@ class MainActivity : AppCompatActivity() {
         with(webView.settings) {
             javaScriptEnabled = true   // PRD §4.3
             domStorageEnabled = true   // PRD §4.3
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
             // blank-target clicks are dropped silently by the renderer without it (issue #1, slack.com workspace cards)
             setSupportMultipleWindows(true)
         }
@@ -1385,6 +1408,181 @@ class MainActivity : AppCompatActivity() {
         handleNavigateExtra(intent)
     }
 
+    private fun onLinkXClicked() {
+        if (!flowXAuthRepo.isSignedIn()) {
+            showFlowXSignInDialog(linkAfterSignIn = true)
+            return
+        }
+        performLinkXAccount()
+    }
+
+    private fun currentXSessionCookie(): String? {
+        val cm = CookieManager.getInstance()
+        val currentUrl = webView.url
+        val currentHost = currentUrl?.let { CookieCollector.hostFromUrl(it) }
+        val currentIsX = currentHost == "x.com" || currentHost?.endsWith(".x.com") == true ||
+            currentHost == "twitter.com" || currentHost?.endsWith(".twitter.com") == true
+        return FlowXClient.pickXSessionCookie(
+            listOf(
+                cm.getCookie("https://x.com"),
+                cm.getCookie("https://twitter.com"),
+                if (currentIsX) cm.getCookie(currentUrl) else null,
+            ),
+        )
+    }
+
+    private fun performLinkXAccount() {
+        val cookie = currentXSessionCookie()
+        if (cookie == null) {
+            Toast.makeText(this, R.string.link_x_login_first, Toast.LENGTH_LONG).show()
+            val host = webView.url?.let { CookieCollector.hostFromUrl(it) }
+            if (host != "x.com" && host != "twitter.com") {
+                commitUrl("https://x.com/i/flow/login")
+            }
+            return
+        }
+
+        val serverUrl = flowXAuthRepo.serverUrl
+        val token = flowXAuthRepo.readToken()
+        if (token.isNullOrBlank()) {
+            flowXAuthRepo.clearSession()
+            showFlowXSignInDialog(linkAfterSignIn = true)
+            return
+        }
+
+        linkXFab.isEnabled = false
+        Toast.makeText(this, R.string.link_x_linking, Toast.LENGTH_SHORT).show()
+
+        Thread {
+            val result = FlowXClient.linkAccount(serverUrl, token, cookie)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                linkXFab.isEnabled = true
+                when (result) {
+                    is FlowXClient.Result.Ok -> {
+                        Toast.makeText(
+                            this,
+                            getString(R.string.link_x_success_fmt, result.value.username),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    is FlowXClient.Result.Err -> {
+                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                        if (result.unauthorized) {
+                            flowXAuthRepo.clearSession()
+                            showFlowXSignInDialog(linkAfterSignIn = true)
+                        }
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun showFlowXSignInDialog(linkAfterSignIn: Boolean) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+
+        val signedInUser = flowXAuthRepo.username
+        if (flowXAuthRepo.isSignedIn() && !signedInUser.isNullOrBlank()) {
+            container.addView(
+                TextView(this).apply {
+                    text = getString(R.string.flowx_signed_in_fmt, signedInUser, flowXAuthRepo.serverUrl)
+                    setPadding(0, 0, 0, pad / 2)
+                },
+                lp,
+            )
+        }
+
+        val serverField = EditText(this).apply {
+            hint = getString(R.string.flowx_server_hint)
+            setText(flowXAuthRepo.serverUrl)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            maxLines = 1
+        }
+        val identifierField = EditText(this).apply {
+            hint = getString(R.string.flowx_identifier_hint)
+            setText(signedInUser.orEmpty())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            maxLines = 1
+        }
+        val passwordField = EditText(this).apply {
+            hint = getString(R.string.flowx_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            maxLines = 1
+        }
+
+        container.addView(serverField, lp)
+        container.addView(identifierField, lp)
+        container.addView(passwordField, lp)
+
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.flowx_signin_title)
+            .setView(container)
+            .setPositiveButton(
+                if (linkAfterSignIn) R.string.flowx_signin_and_link_btn else R.string.flowx_signin_btn,
+                null,
+            )
+            .setNegativeButton(R.string.flowx_cancel_btn, null)
+
+        if (flowXAuthRepo.isSignedIn()) {
+            builder.setNeutralButton(R.string.flowx_signout_btn) { _, _ ->
+                flowXAuthRepo.clearSession()
+                Toast.makeText(this, R.string.flowx_signed_out_toast, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val dialog = builder.create()
+        showTracked(dialog)
+        dialog.getButton(Dialog.BUTTON_POSITIVE).setOnClickListener {
+            val rawServer = serverField.text?.toString().orEmpty()
+            val server = FlowXClient.normalizeHttpsServerUrl(rawServer)
+            if (server == null) {
+                Toast.makeText(this, R.string.flowx_https_required, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val identifier = identifierField.text?.toString().orEmpty().trim()
+            val password = passwordField.text?.toString().orEmpty()
+            if (identifier.isEmpty() || password.isEmpty()) {
+                Toast.makeText(this, R.string.flowx_credentials_required, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val positiveBtn = dialog.getButton(Dialog.BUTTON_POSITIVE)
+            positiveBtn.isEnabled = false
+            Toast.makeText(this, R.string.flowx_signing_in, Toast.LENGTH_SHORT).show()
+
+            Thread {
+                val result = FlowXClient.login(server, identifier, password)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    positiveBtn.isEnabled = true
+                    when (result) {
+                        is FlowXClient.Result.Ok -> {
+                            flowXAuthRepo.saveSession(server, result.value)
+                            Toast.makeText(
+                                this,
+                                getString(R.string.flowx_signed_in_toast, result.value.username),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            dialog.dismiss()
+                            if (linkAfterSignIn) performLinkXAccount()
+                        }
+                        is FlowXClient.Result.Err -> {
+                            Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }.start()
+        }
+    }
+
     /**
      * Overflow menu for toolbar actions: Bookmarks, Developer options, Session monitor,
      * Cookie format toggle, Desktop site, Extra domains, Clear session. A tracked dialog
@@ -1398,6 +1596,7 @@ class MainActivity : AppCompatActivity() {
         val desktop = isDesktopSite()
         val entries = listOf<Pair<String, () -> Unit>>(
             getString(R.string.guide_menu) to { loadUrl(GUIDE_URL) },
+            getString(R.string.flowx_account_menu) to { showFlowXSignInDialog(linkAfterSignIn = false) },
             getString(R.string.bookmarks_title) to { showBookmarks() },
             getString(R.string.dev_title) to { showDeveloperOptions() },
             getString(R.string.monitor_title) to { showMonitorDialog() },
