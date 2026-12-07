@@ -7,4 +7,11 @@
     <color name="browser_warn_text">#F5C87A</color>
     <color name="browser_row_selected_bg">@color/browser_warn_bg</color>
     <color name="browser_dim_text">#A89A8F</color>
+    <!-- X / Twitter-inspired DayNight chrome (OLED black) -->
+    <color name="x_surface">#000000</color>
+    <color name="x_pill_bg">#202327</color>
+    <color name="x_divider">#2F3336</color>
+    <color name="x_accent">#1D9BF0</color>
+    <color name="x_text_primary">#E7E9EA</color>
+    <color name="x_text_hint">#71767B</color>
 </resources>

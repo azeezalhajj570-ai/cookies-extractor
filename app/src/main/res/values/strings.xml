@@ -176,4 +176,24 @@
     <string name="pairing_notifications_off">Notifications are off for this app: turn them on to pair, or enter the port and code.</string>
     <string name="pairing_started">Pairing started: follow the notification.</string>
     <string name="pairing_dev_options_missing">Developer options cannot be opened on this phone: open Settings yourself.</string>
+    <string name="link_x_btn">Link X</string>
+    <string name="link_x_cd">Link current X account to Odoo X Flow</string>
+    <string name="flowx_account_menu">Odoo account</string>
+    <string name="flowx_signin_title">Sign in to Odoo</string>
+    <string name="flowx_signed_in_fmt">Signed in as %1$s (%2$s)</string>
+    <string name="flowx_server_hint">HTTPS server URL</string>
+    <string name="flowx_identifier_hint">Email or username</string>
+    <string name="flowx_password_hint">Password</string>
+    <string name="flowx_signin_btn">Sign in</string>
+    <string name="flowx_signin_and_link_btn">Sign in &amp; Link</string>
+    <string name="flowx_signout_btn">Sign out</string>
+    <string name="flowx_cancel_btn">Cancel</string>
+    <string name="flowx_https_required">Server URL must use https://</string>
+    <string name="flowx_credentials_required">Enter email/username and password.</string>
+    <string name="flowx_signing_in">Signing in…</string>
+    <string name="flowx_signed_in_toast">Signed in as %1$s.</string>
+    <string name="flowx_signed_out_toast">Signed out.</string>
+    <string name="link_x_linking">Linking X account…</string>
+    <string name="link_x_success_fmt">Linked @%1$s to Odoo.</string>
+    <string name="link_x_login_first">Sign in to x.com first, then tap Link X.</string>
 </resources>
