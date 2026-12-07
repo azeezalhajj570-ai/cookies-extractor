@@ -37,18 +37,71 @@
             android:textColorHint="@color/x_text_hint"
             android:textSize="14sp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/go_button"
-            style="@style/Widget.AppCompat.Button.Borderless"
+            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
             android:paddingStart="12dp"
-            android:paddingEnd="10dp"
+            android:paddingEnd="12dp"
             android:text="@string/go"
             android:textAllCaps="false"
-            android:textColor="@color/x_accent"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            app:backgroundTint="@color/x_accent"
+            app:cornerRadius="20dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/profile_btn"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@string/profiles_button_cd"
+            android:ellipsize="end"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxWidth="115dp"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="6dp"
+            android:text="@string/profiles_menu"
+            android:textAllCaps="false"
+            android:textColor="@color/x_text_primary"
+            app:backgroundTint="@color/x_pill_bg"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_arrow_drop_down"
+            app:iconGravity="end"
+            app:iconPadding="2dp"
+            app:iconSize="16dp"
+            app:iconTint="@color/x_text_primary"
+            app:strokeColor="@color/x_divider"
+            app:strokeWidth="1dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/lang_btn"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@string/lang_btn_cd"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="@string/lang_code"
+            android:textAllCaps="true"
+            android:textColor="@color/x_text_primary"
+            app:backgroundTint="@color/x_pill_bg"
+            app:cornerRadius="20dp"
+            app:strokeColor="@color/x_divider"
+            app:strokeWidth="1dp" />
 
         <ImageButton
             android:id="@+id/overflow_btn"
@@ -110,12 +163,22 @@
             app:tint="#FFFFFF" />
     </LinearLayout>
 
-    <!-- Main content: unobstructed WebView (never covered by floating buttons) -->
-    <WebView
-        android:id="@+id/webview"
+    <!-- Main content: WebView is created in code and bound to a profile before navigation. -->
+    <FrameLayout
+        android:id="@+id/webview_host"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/unsupported_profiles"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="16dp"
+            android:text="@string/profiles_unsupported_message"
+            android:textIsSelectable="true"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"
