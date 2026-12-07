@@ -1,0 +1,2 @@
+- Remove Connect to Odoo button from token dialog
+- Add language toggle button (System, English, Arabic, Spanish, French) in top bar

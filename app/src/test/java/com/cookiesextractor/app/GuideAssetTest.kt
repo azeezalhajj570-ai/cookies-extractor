@@ -10,9 +10,9 @@ class GuideAssetTest {
     private val html by lazy { File("src/main/assets/guide.html").readText() }
 
     @Test
-    fun assetCarriesTheFiveSections() {
+    fun assetCarriesTheGuideSections() {
         assertTrue(html.isNotBlank())
-        listOf("quick-start", "structured-share", "extra-domains", "share-template", "chrome-mode").forEach { anchor ->
+        listOf("quick-start", "browser-profiles", "structured-share", "extra-domains", "share-template", "chrome-mode").forEach { anchor ->
             assertTrue("missing section anchor #$anchor", "id=\"$anchor\"" in html)
         }
     }

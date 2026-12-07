@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#2E1D12</color>
+    <color name="ic_launcher_background">#0F172A</color>
     <!-- COK-41: capture banner and morphed-FAB tint; COK-43 adds the expired state;
          COK-44 the concluded (shared) one -->
     <color name="capture_banner_bg">#0F766E</color>
@@ -14,4 +14,10 @@
     <color name="browser_row_selected_bg">@color/browser_warn_bg</color>
     <color name="browser_dim_text">#6B5D52</color>
     <color name="browser_header_text">#F0E6DD</color>
+    <!-- Top bar Go & Profile buttons -->
+    <color name="btn_go_bg">#0F766E</color>
+    <color name="btn_go_text">#FFFFFF</color>
+    <color name="btn_profile_bg">#F3F4F6</color>
+    <color name="btn_profile_stroke">#D1D5DB</color>
+    <color name="btn_profile_text">#111827</color>
 </resources>
