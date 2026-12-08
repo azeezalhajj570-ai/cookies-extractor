@@ -56,4 +56,22 @@
     <string name="lang_dialog_title">Language</string>
     <string name="lang_system">System default</string>
     <string name="lang_code">EN</string>
+
+    <string name="update_available_title_fmt">Update available (v%1$s)</string>
+    <string name="update_mandatory_title_fmt">Required update (v%1$s)</string>
+    <string name="update_no_notes">A new version of FlowX Connector is ready to install.</string>
+    <string name="update_now_btn">Update Now</string>
+    <string name="update_later_btn">Later</string>
+    <string name="update_downloading_title">Downloading update…</string>
+    <string name="update_progress_fmt">Downloaded %1$d%%</string>
+    <string name="update_progress_bytes_fmt">Downloaded %1$.1f MB</string>
+    <string name="update_verifying">Verifying update package…</string>
+    <string name="update_failed_title">Update failed</string>
+    <string name="update_download_failed_msg">Could not download the update. Check your internet connection and try again.</string>
+    <string name="update_verify_failed_msg">The downloaded update could not be verified (checksum or signing certificate mismatch).</string>
+    <string name="update_retry_btn">Retry</string>
+    <string name="update_permission_title">Allow app installs</string>
+    <string name="update_permission_msg">To install the update, allow FlowX Connector to install apps in Android Settings, then return here.</string>
+    <string name="update_permission_settings_btn">Open Settings</string>
+    <string name="update_installer_unavailable">Could not open the Android package installer.</string>
 </resources>

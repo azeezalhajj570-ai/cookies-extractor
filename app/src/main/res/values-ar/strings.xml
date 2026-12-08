@@ -56,4 +56,22 @@
     <string name="lang_dialog_title">اللغة</string>
     <string name="lang_system">لغة النظام</string>
     <string name="lang_code">AR</string>
+
+    <string name="update_available_title_fmt">يتوفر تحديث جديد (v%1$s)</string>
+    <string name="update_mandatory_title_fmt">تحديث إلزامي (v%1$s)</string>
+    <string name="update_no_notes">يتوفر إصدار جديد من FlowX Connector جاهز للتثبيت.</string>
+    <string name="update_now_btn">تحديث الآن</string>
+    <string name="update_later_btn">لاحقاً</string>
+    <string name="update_downloading_title">جارٍ تنزيل التحديث…</string>
+    <string name="update_progress_fmt">تم التنزيل %1$d%%</string>
+    <string name="update_progress_bytes_fmt">تم تنزيل %1$.1f ميجابايت</string>
+    <string name="update_verifying">جارٍ التحقق من حزمة التحديث…</string>
+    <string name="update_failed_title">فشل التحديث</string>
+    <string name="update_download_failed_msg">تعذّر تنزيل التحديث. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="update_verify_failed_msg">تعذّر التحقق من التحديث الذي تم تنزيله (عدم تطابق البصمة أو شهادة التوقيع).</string>
+    <string name="update_retry_btn">إعادة المحاولة</string>
+    <string name="update_permission_title">السماح بتثبيت التطبيقات</string>
+    <string name="update_permission_msg">لتثبيت التحديث، اسمح لتطبيق FlowX Connector بتثبيت التطبيقات من إعدادات أندرويد ثم ارجع إلى هنا.</string>
+    <string name="update_permission_settings_btn">فتح الإعدادات</string>
+    <string name="update_installer_unavailable">تعذّر فتح مثبّت حزم أندرويد.</string>
 </resources>
