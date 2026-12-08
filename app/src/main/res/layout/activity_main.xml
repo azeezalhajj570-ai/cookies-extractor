@@ -9,14 +9,14 @@
     android:orientation="vertical"
     tools:context=".MainActivity">
 
-    <!-- Top navigation bar: X-style compact pill address bar + Go + overflow -->
+    <!-- Top navigation bar: URL + Go + Profile switcher + Language + Clear active profile -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/x_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
+        android:paddingStart="10dp"
         android:paddingTop="8dp"
         android:paddingEnd="6dp"
         android:paddingBottom="8dp">
@@ -31,10 +31,12 @@
             android:imeOptions="actionGo"
             android:inputType="textUri"
             android:maxLines="1"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textAlignment="viewStart"
             android:textColor="@color/x_text_primary"
             android:textColorHint="@color/x_text_hint"
+            android:textDirection="ltr"
             android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -46,8 +48,8 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="@string/go"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
@@ -104,12 +106,13 @@
             app:strokeWidth="1dp" />
 
         <ImageButton
-            android:id="@+id/overflow_btn"
-            android:layout_width="40dp"
+            android:id="@+id/clear_session_btn"
+            android:layout_width="38dp"
             android:layout_height="40dp"
+            android:layout_marginStart="2dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/overflow_btn_cd"
-            android:src="@android:drawable/ic_menu_more"
+            android:contentDescription="@string/clear_session_label"
+            android:src="@android:drawable/ic_menu_delete"
             app:tint="@color/x_text_primary" />
     </LinearLayout>
 
@@ -117,51 +120,6 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/x_divider" />
-
-    <!-- COK-41: persistent capture banner -->
-    <LinearLayout
-        android:id="@+id/capture_banner"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/capture_banner_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="6dp"
-        android:visibility="gone">
-
-        <TextView
-            android:id="@+id/capture_banner_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:accessibilityLiveRegion="polite"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            tools:text="Code captured from login.microsoftonline.com" />
-
-        <Button
-            android:id="@+id/capture_banner_share"
-            style="@style/Widget.AppCompat.Button.Borderless"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="@string/capture_notice_share"
-            android:textColor="#FFFFFF" />
-
-        <ImageButton
-            android:id="@+id/capture_banner_dismiss"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/capture_banner_dismiss_cd"
-            android:minWidth="40dp"
-            android:minHeight="40dp"
-            android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="#FFFFFF" />
-    </LinearLayout>
 
     <!-- Main content: WebView is created in code and bound to a profile before navigation. -->
     <FrameLayout
@@ -176,6 +134,7 @@
             android:layout_height="match_parent"
             android:padding="16dp"
             android:text="@string/profiles_unsupported_message"
+            android:textAlignment="viewStart"
             android:textIsSelectable="true"
             android:visibility="gone" />
     </FrameLayout>
@@ -185,7 +144,7 @@
         android:layout_height="1dp"
         android:background="@color/x_divider" />
 
-    <!-- Docked bottom action bar: Link X primary pill + Share Cookies action -->
+    <!-- Docked bottom action bar: Link to FlowX primary pill + Export Cookies action -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -219,7 +178,7 @@
             android:id="@+id/share_fab"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:contentDescription="@string/share_cd"
+            android:contentDescription="@string/export_cookies_cd"
             app:elevation="0dp"
             app:fabSize="mini"
             app:srcCompat="@android:drawable/ic_menu_share" />

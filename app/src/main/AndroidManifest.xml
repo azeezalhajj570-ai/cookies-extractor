@@ -2,29 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Required for the WebView to load remote URLs (PRD §5) -->
+    <!-- Required for the WebView to load remote URLs -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- COK-26: native notifications for inbound monitor alerts (runtime-requested on 33+) -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- COK-26: persisted JobScheduler jobs only re-materialize after a reboot with this -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- COK-52: the only foreground service of the Chrome mode is the short-lived
-         pairing one; the connection itself never has one (doc-1). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- COK-48.5 fix (found via the COK-50 SPI): package visibility. With
-         targetSdk 30+ getLaunchIntentForPackage(com.android.chrome) answers
-         null without this declaration, so the screen's open-Chrome check
-         always reported Chrome missing on device. No permission is granted:
-         this only makes the package's launch intent visible to the query. -->
-    <queries>
-        <package android:name="com.android.chrome" />
-    </queries>
-
-    <!-- Backup disabled (COK-25): the bookmark and share-template preferences are
-         credential-adjacent (a template can embed token text; bookmarks name private
-         services) and must not ride adb/cloud backups. Everything is re-creatable. -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -45,29 +25,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- COK-48.5: the experimental Chrome mode screen. NOT exported: no
-             external component can reach pairing, CDP or browser cookies; it is
-             opened only by the app's own overflow menu. -->
-        <activity
-            android:name=".browser.BrowserSessionActivity"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
-            android:theme="@style/Theme.CookiesExtractor" />
-        <!-- COK-26: periodic poll of the gateway state document -->
-        <service
-            android:name=".MonitorJobService"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
-        <!-- COK-52: pairing by notification. Runs only from an explicit tap on
-             Pair until the outcome; no other component can start it. -->
-        <service
-            android:name=".browser.PairingService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="One-time pairing with this phone's own adb daemon while the system pairing dialog is open; stops at the outcome" />
-        </service>
     </application>
 
 </manifest>

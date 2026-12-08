@@ -5,13 +5,23 @@
     <string name="go">انتقال</string>
     <string name="toast_no_cookies">لم يتم العثور على ملفات تعريف ارتباط لهذه الجلسة.</string>
     <string name="toast_scheme_not_loadable">لا يمكن للمتصفح تحميل هذا النوع من الروابط.</string>
-    <string name="share_capture_cd">مشاركة رموز OAuth الملتقطة</string>
-    <string name="capture_banner_fmt">تم التقاط رمز الوصول من %1$s في %2$s.</string>
-    <string name="capture_banner_expired">انتهت صلاحية الرمز الملتقط. سجّل الدخول مرة أخرى.</string>
-    <string name="capture_banner_shared">تم التقاط رمز الوصول في %1$s وإرساله.</string>
-    <string name="capture_banner_dismiss_cd">إغلاق إشعار الرمز الملتقط</string>
-    <string name="capture_source_fallback">صفحة تسجيل الدخول</string>
-    <string name="capture_notice_share">مشاركة</string>
+
+    <string name="clear_session_label">مسح الجلسة</string>
+    <string name="clear_session_title">مسح الجلسة؟</string>
+    <string name="clear_session_message">سيتم حذف جميع ملفات تعريف الارتباط وبيانات التخزين لهذا الملف فقط وإعادة تحميل الصفحة الحالية. لن تتأثر الملفات الأخرى.</string>
+    <string name="clear_session_confirm">مسح</string>
+    <string name="clear_session_cancel">إلغاء</string>
+    <string name="toast_session_cleared">تم مسح الجلسة لهذا الملف.</string>
+
+    <string name="export_cookies_cd">تصدير ملفات تعريف الارتباط لهذا الملف</string>
+    <string name="export_cookies_preamble">إليك ملفات تعريف الارتباط المصدّرة للجلسة:\n\n%1$s</string>
+    <string name="export_cookies_chooser_title">تصدير ملفات تعريف الارتباط</string>
+
+    <string name="link_x_btn">ربط بـ FlowX</string>
+    <string name="link_x_cd">فتح Odoo وربط حساب X الحالي بنقرة واحدة</string>
+    <string name="link_x_login_first">سجّل الدخول إلى x.com أولاً، ثم اضغط على ربط بـ FlowX.</string>
+    <string name="flowx_https_required">يجب أن يبدأ رابط الخادم بـ https://</string>
+
     <string name="profiles_menu">ملفات المتصفح</string>
     <string name="profiles_title">ملفات المتصفح</string>
     <string name="profiles_button_cd">ملف المتصفح الحالي</string>
@@ -19,6 +29,8 @@
     <string name="profiles_switch">التبديل إلى هذا الملف</string>
     <string name="profiles_rename">إعادة التسمية</string>
     <string name="profiles_delete">حذف</string>
+    <string name="profiles_export">تصدير ملفات تعريف الارتباط</string>
+    <string name="profiles_clear">مسح الجلسة</string>
     <string name="profiles_name_hint">اسم الملف</string>
     <string name="profiles_create_title">ملف جديد</string>
     <string name="profiles_rename_title">إعادة تسمية الملف</string>
@@ -39,28 +51,9 @@
     <string name="toast_profiles_unsupported">ملفات المتصفح المعزولة غير متوفرة على هذا الجهاز.</string>
     <string name="profiles_rename_current">إعادة تسمية الملف الحالي</string>
     <string name="profiles_delete_current">حذف الملف الحالي</string>
+
     <string name="lang_btn_cd">تغيير اللغة</string>
     <string name="lang_dialog_title">اللغة</string>
     <string name="lang_system">لغة النظام</string>
     <string name="lang_code">AR</string>
-    <string name="link_x_btn">ربط X</string>
-    <string name="link_x_cd">ربط حساب X الحالي بنظام Odoo X Flow</string>
-    <string name="flowx_account_menu">حساب Odoo</string>
-    <string name="flowx_signin_title">تسجيل الدخول إلى Odoo</string>
-    <string name="flowx_signed_in_fmt">تم تسجيل الدخول باسم %1$s (%2$s)</string>
-    <string name="flowx_server_hint">رابط خادم HTTPS</string>
-    <string name="flowx_identifier_hint">البريد الإلكتروني أو اسم المستخدم</string>
-    <string name="flowx_password_hint">كلمة المرور</string>
-    <string name="flowx_signin_btn">تسجيل الدخول</string>
-    <string name="flowx_signin_and_link_btn">تسجيل الدخول والربط</string>
-    <string name="flowx_signout_btn">تسجيل الخروج</string>
-    <string name="flowx_cancel_btn">إلغاء</string>
-    <string name="flowx_https_required">يجب أن يبدأ رابط الخادم بـ https://</string>
-    <string name="flowx_credentials_required">أدخل البريد الإلكتروني وكلمة المرور.</string>
-    <string name="flowx_signing_in">جارٍ تسجيل الدخول…</string>
-    <string name="flowx_signed_in_toast">تم تسجيل الدخول باسم %1$s.</string>
-    <string name="flowx_signed_out_toast">تم تسجيل الخروج.</string>
-    <string name="link_x_linking">جارٍ ربط حساب X…</string>
-    <string name="link_x_success_fmt">تم ربط @%1$s مع Odoo.</string>
-    <string name="link_x_login_first">سجّل الدخول إلى x.com أولاً، ثم اضغط على ربط X.</string>
 </resources>
