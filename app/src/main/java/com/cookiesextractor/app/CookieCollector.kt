@@ -51,7 +51,7 @@ object CookieCollector {
             // a legitimate path or query before an embedded https still parses fine
             // shared bare-host-gets-https policy (COK-39); only http(s) survives the
             // allowlist because other schemes can never contribute cookies
-            val withScheme = Api.normalizeUserUrl(entry)
+            val withScheme = if (entry.contains("://")) entry else "https://$entry"
             val schemePart = withScheme.substringBefore("://", missingDelimiterValue = "")
             if (schemePart != "http" && schemePart != "https") return@mapNotNull null
             val host = hostFromUrl(withScheme) ?: return@mapNotNull null
@@ -179,9 +179,9 @@ object CookieCollector {
         sb.append("{\"version\":2,\"cookies\":[")
         cookies.forEachIndexed { i, c ->
             if (i > 0) sb.append(",")
-            sb.append("{\"name\":").append(Api.json(c.name))
-            sb.append(",\"value\":").append(Api.json(c.value))
-            sb.append(",\"domain\":").append(Api.json(c.domain))
+            sb.append("{\"name\":").append(JSONObject.quote(c.name))
+            sb.append(",\"value\":").append(JSONObject.quote(c.value))
+            sb.append(",\"domain\":").append(JSONObject.quote(c.domain))
             sb.append("}")
         }
         sb.append("]}")
