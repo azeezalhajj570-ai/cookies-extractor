@@ -1,6 +1,7 @@
 package com.cookiesextractor.app
 
 import android.app.Dialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -1439,73 +1440,47 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onLinkXClicked() {
-        if (!flowXAuthRepo.isSignedIn()) {
-            showFlowXSignInDialog(linkAfterSignIn = true)
-            return
-        }
-        performLinkXAccount()
-    }
-
-    private fun currentXSessionCookie(): String? {
-        val cm = currentCookieManager() ?: return null
-        val currentUrl = if (::webView.isInitialized) webView.url else null
-        val currentHost = currentUrl?.let { CookieCollector.hostFromUrl(it) }
-        val currentIsX = currentHost == "x.com" || currentHost?.endsWith(".x.com") == true ||
-            currentHost == "twitter.com" || currentHost?.endsWith(".twitter.com") == true
-        return FlowXClient.pickXSessionCookie(
-            listOf(
-                cm.getCookie("https://x.com"),
-                cm.getCookie("https://twitter.com"),
-                if (currentIsX) cm.getCookie(currentUrl) else null,
-            ),
-        )
-    }
-
-    private fun performLinkXAccount() {
-        val cookie = currentXSessionCookie()
-        if (cookie == null) {
+        val tokens = currentXSessionTokens()
+        if (tokens == null) {
             Toast.makeText(this, R.string.link_x_login_first, Toast.LENGTH_LONG).show()
-            val host = webView.url?.let { CookieCollector.hostFromUrl(it) }
+            val host = if (::webView.isInitialized) webView.url?.let { CookieCollector.hostFromUrl(it) } else null
             if (host != "x.com" && host != "twitter.com") {
                 commitUrl("https://x.com/i/flow/login")
             }
             return
         }
 
-        val serverUrl = flowXAuthRepo.serverUrl
-        val token = flowXAuthRepo.readToken()
-        if (token.isNullOrBlank()) {
-            flowXAuthRepo.clearSession()
-            showFlowXSignInDialog(linkAfterSignIn = true)
+        val connectUrl = FlowXClient.buildAppConnectUrl(
+            serverUrl = flowXAuthRepo.serverUrl,
+            authToken = tokens.authToken,
+            ct0 = tokens.ct0,
+            profileName = profileState?.selected()?.displayName,
+        )
+        if (connectUrl == null) {
+            Toast.makeText(this, R.string.flowx_https_required, Toast.LENGTH_SHORT).show()
             return
         }
 
-        linkXFab.isEnabled = false
-        Toast.makeText(this, R.string.link_x_linking, Toast.LENGTH_SHORT).show()
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(connectUrl)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.toast_scheme_not_loadable, Toast.LENGTH_SHORT).show()
+        }
+    }
 
-        Thread {
-            val result = FlowXClient.linkAccount(serverUrl, token, cookie)
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                linkXFab.isEnabled = true
-                when (result) {
-                    is FlowXClient.Result.Ok -> {
-                        Toast.makeText(
-                            this,
-                            getString(R.string.link_x_success_fmt, result.value.username),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                    is FlowXClient.Result.Err -> {
-                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
-                        if (result.unauthorized) {
-                            flowXAuthRepo.clearSession()
-                            showFlowXSignInDialog(linkAfterSignIn = true)
-                        }
-                    }
-                }
-            }
-        }.start()
+    private fun currentXSessionTokens(): FlowXClient.XSessionTokens? {
+        val cm = currentCookieManager() ?: return null
+        val currentUrl = if (::webView.isInitialized) webView.url else null
+        val currentHost = currentUrl?.let { CookieCollector.hostFromUrl(it) }
+        val currentIsX = currentHost == "x.com" || currentHost?.endsWith(".x.com") == true ||
+            currentHost == "twitter.com" || currentHost?.endsWith(".twitter.com") == true
+        return FlowXClient.extractXSessionTokens(
+            listOf(
+                cm.getCookie("https://x.com"),
+                cm.getCookie("https://twitter.com"),
+                if (currentIsX) cm.getCookie(currentUrl) else null,
+            ),
+        )
     }
 
     private fun showFlowXSignInDialog(linkAfterSignIn: Boolean) {
@@ -1602,7 +1577,7 @@ class MainActivity : AppCompatActivity() {
                                 Toast.LENGTH_SHORT,
                             ).show()
                             dialog.dismiss()
-                            if (linkAfterSignIn) performLinkXAccount()
+                            if (linkAfterSignIn) onLinkXClicked()
                         }
                         is FlowXClient.Result.Err -> {
                             Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
