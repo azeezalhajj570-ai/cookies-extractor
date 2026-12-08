@@ -97,4 +97,30 @@ class FlowXClientTest {
         assertTrue(result is FlowXClient.Result.Err)
         assertEquals(0, (result as FlowXClient.Result.Err).code)
     }
+
+    @Test
+    fun `extractXSessionTokens parses auth_token and ct0`() {
+        assertNull(FlowXClient.extractXSessionTokens(listOf(null, "", "ct0=only_csrf; guest_id=1")))
+        val tokens = FlowXClient.extractXSessionTokens(
+            listOf("guest_id=1", "ct0=csrf_val; auth_token=tok_val; twid=u%3D1"),
+        )
+        assertEquals(FlowXClient.XSessionTokens(authToken = "tok_val", ct0 = "csrf_val"), tokens)
+        val withoutCt0 = FlowXClient.extractXSessionTokens(listOf("auth_token=tok_only"))
+        assertEquals(FlowXClient.XSessionTokens(authToken = "tok_only", ct0 = null), withoutCt0)
+    }
+
+    @Test
+    fun `buildAppConnectUrl encodes parameters and rejects non-https`() {
+        assertNull(FlowXClient.buildAppConnectUrl("http://azeez-tech.com", "tok", "csrf"))
+        assertNull(FlowXClient.buildAppConnectUrl("https://azeez-tech.com", "   ", "csrf"))
+        assertEquals(
+            "https://azeez-tech.com/my/x-accounts/app-connect?auth_token=tok%2B1&ct0=csrf%3D2&profile_name=My+X",
+            FlowXClient.buildAppConnectUrl(
+                serverUrl = "https://azeez-tech.com/",
+                authToken = "tok+1",
+                ct0 = "csrf=2",
+                profileName = "My X",
+            ),
+        )
+    }
 }

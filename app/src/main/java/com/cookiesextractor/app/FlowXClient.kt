@@ -5,6 +5,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.net.URLEncoder
 
 /**
  * Minimal HTTPS client for linking X accounts to Odoo (`azeez-tech.com`)
@@ -16,8 +17,14 @@ import java.net.URL
 object FlowXClient {
 
     const val DEFAULT_SERVER_URL = "https://azeez-tech.com"
+    const val CONNECT_PATH = "/my/x-accounts/app-connect"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 20_000
+
+    data class XSessionTokens(
+        val authToken: String,
+        val ct0: String?,
+    )
 
     data class AuthSession(
         val token: String,
@@ -60,6 +67,50 @@ object FlowXClient {
         candidates
             .mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }
             .firstOrNull { AUTH_TOKEN_RE.containsMatchIn(it) }
+
+    /**
+     * Extracts `auth_token` (required) and `ct0` (optional) from the first candidate
+     * cookie header that contains a non-blank `auth_token`.
+     */
+    fun extractXSessionTokens(candidates: List<String?>): XSessionTokens? {
+        for (raw in candidates) {
+            val header = raw?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            val parsed = CookieCollector.parseCookieHeader(header, "x.com")
+            val authToken = parsed.firstOrNull { it.name == "auth_token" }?.value?.trim()
+                ?.takeIf { it.isNotEmpty() } ?: continue
+            val ct0 = parsed.firstOrNull { it.name == "ct0" }?.value?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            return XSessionTokens(authToken = authToken, ct0 = ct0)
+        }
+        return null
+    }
+
+    /**
+     * Builds the preconfigured Odoo portal connect URL with `auth_token` and `ct0`
+     * query parameters so the user's default browser can authenticate to Odoo if needed
+     * and continue directly to linking.
+     */
+    fun buildAppConnectUrl(
+        serverUrl: String,
+        authToken: String,
+        ct0: String?,
+        profileName: String? = null,
+    ): String? {
+        val base = normalizeHttpsServerUrl(serverUrl) ?: return null
+        val cleanToken = authToken.trim()
+        if (cleanToken.isEmpty()) return null
+        val params = mutableListOf("auth_token=${encodeQueryParam(cleanToken)}")
+        ct0?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            params.add("ct0=${encodeQueryParam(it)}")
+        }
+        profileName?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            params.add("profile_name=${encodeQueryParam(it)}")
+        }
+        return "$base$CONNECT_PATH?${params.joinToString("&")}"
+    }
+
+    private fun encodeQueryParam(value: String): String =
+        URLEncoder.encode(value, Charsets.UTF_8.name())
 
     fun login(
         serverUrl: String,
