@@ -1,5 +1,6 @@
 package com.cookiesextractor.app
 
+import com.cookiesextractor.core.platform.WebViewProfileNames
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -8,14 +9,25 @@ import org.json.JSONObject
  * uniqueness, seed, and deletion rules without a WebView provider.
  */
 object BrowserProfiles {
-    const val DEFAULT_ENGINE = "Default"
+    /**
+     * Legacy Chromium default profile name. Retained strictly so existing upgraded
+     * installs keep their saved X login sessions with zero data loss.
+     */
+    const val DEFAULT_ENGINE = WebViewProfileNames.LEGACY_DEFAULT
+
+    /** Primary profile engine name seeded for new installs (isolated from Odoo 19). */
+    const val PRIMARY_ENGINE = WebViewProfileNames.COOKIE_MANAGER_PRIMARY
+
     const val DEFAULT_DISPLAY_NAME = "Profile 1"
 
-    fun seed(id: String, now: Long): BrowserProfileState {
+    fun isProtectedEngine(engineName: String): Boolean =
+        engineName == DEFAULT_ENGINE || engineName == PRIMARY_ENGINE
+
+    fun seed(id: String, now: Long, engineName: String = PRIMARY_ENGINE): BrowserProfileState {
         val profile = BrowserProfile(
             id = id,
             displayName = DEFAULT_DISPLAY_NAME,
-            engineName = DEFAULT_ENGINE,
+            engineName = engineName,
             lastUrl = null,
             createdAt = now,
         )
@@ -43,7 +55,7 @@ object BrowserProfiles {
     ): BrowserProfileOutcome {
         val name = normalizeName(displayName)
         if (name.isEmpty()) return BrowserProfileOutcome.Err(BrowserProfileError.BLANK_NAME)
-        if (engineName == DEFAULT_ENGINE) {
+        if (isProtectedEngine(engineName)) {
             return BrowserProfileOutcome.Err(BrowserProfileError.DEFAULT_ENGINE)
         }
         if (state.profiles.any { nameKey(it.displayName) == nameKey(name) }) {
@@ -96,7 +108,7 @@ object BrowserProfiles {
         }
         val target = state.profiles.find { it.id == id }
             ?: return BrowserProfileOutcome.Err(BrowserProfileError.NOT_FOUND)
-        if (target.engineName == DEFAULT_ENGINE) {
+        if (isProtectedEngine(target.engineName)) {
             return BrowserProfileOutcome.Err(BrowserProfileError.DEFAULT_ENGINE)
         }
         val remaining = state.profiles.filterNot { it.id == id }
@@ -142,7 +154,7 @@ object BrowserProfiles {
             buildList {
                 for (i in 0 until pendingArr.length()) {
                     val name = pendingArr.optString(i).trim()
-                    if (name.isNotEmpty() && name != DEFAULT_ENGINE) add(name)
+                    if (name.isNotEmpty() && !isProtectedEngine(name)) add(name)
                 }
             }
         } ?: emptyList()

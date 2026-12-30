@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional: camera is requested at runtime only when a file chooser asks for capture -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <application>
+        <activity
+            android:name=".OdooWebViewActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.OdooFeature">
+            <!-- Custom-scheme callback for SSO redirect from Chrome Custom Tabs -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="sso"
+                    android:path="/callback"
+                    android:scheme="flowxodoo" />
+            </intent-filter>
+        </activity>
+
+        <!-- Scoped FileProvider strictly for camera captures created by Odoo file choosers.
+             Distinct authority avoids colliding with :app's ${applicationId}.updater.fileprovider. -->
+        <provider
+            android:name=".OdooFileProvider"
+            android:authorities="${applicationId}.odoo.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/odoo_file_paths" />
+        </provider>
+    </application>
+
+</manifest>

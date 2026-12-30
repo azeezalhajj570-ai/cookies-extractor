@@ -8,8 +8,7 @@ plugins {
 // Release signing lives OUTSIDE the repository (COK-22): credentials are read from
 // <user.home>/.cookies-extractor/keystore.properties (store.file absolute path,
 // store.password, key.alias, key.password). Debug builds and the test suite never
-// touch it; release builds fail loudly when the file is missing or incomplete, so no
-// unsigned artifact can silently ship (COK-22 review).
+// touch it; release builds fail loudly when the file is missing or incomplete.
 val keystorePropertiesFile = file(System.getProperty("user.home") + "/.cookies-extractor/keystore.properties")
 val releaseKeystore = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
@@ -18,13 +17,8 @@ val hasReleaseCredentials = !releaseKeystore.isEmpty() &&
     listOf("store.file", "store.password", "key.alias", "key.password")
         .all { !releaseKeystore.getProperty(it).isNullOrBlank() }
 
-// F-Droid's build server compiles release builds unsigned by design. Its recipe's
-// prebuild creates this marker (see metadata in the fdroiddata fork) as the explicit,
-// in-source opt-in that lets an unsigned release build succeed there. Locally the
-// marker never exists, so the validator below keeps failing unsigned release builds.
 val allowUnsignedRelease = file("fdroid-unsigned-marker").exists()
 
-// Fails loudly when the file exists but a key is missing or blank.
 fun releaseCredential(key: String): String =
     releaseKeystore.getProperty(key)?.takeIf { it.isNotBlank() }
         ?: error("$keystorePropertiesFile is missing or has a blank '$key'")
@@ -35,7 +29,7 @@ android {
 
     defaultConfig {
         applicationId = "com.cookiesextractor.app"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 14
         versionName = "1.5.4"
@@ -50,7 +44,6 @@ android {
     signingConfigs {
         if (hasReleaseCredentials) {
             create("release") {
-                // a relative store.file resolves against the properties file's directory
                 storeFile = keystorePropertiesFile.parentFile.resolve(releaseCredential("store.file"))
                 storePassword = releaseCredential("store.password")
                 keyAlias = releaseCredential("key.alias")
@@ -61,12 +54,7 @@ android {
 
     buildTypes {
         debug {
-            // COK-48.1 spike: distinct applicationId so the debug build installs on the
-            // phone alongside the release-signed app without a signature clash or any
-            // data wipe of the real installation.
             applicationIdSuffix = ".spike"
-            // COK-54: a distinct launcher label too, so the two icons are
-            // tellable apart in the launcher (same icon shape otherwise).
             resValue("string", "app_name", "Cookie Extractor prova")
         }
         release {
@@ -84,9 +72,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    // Release builds must never ship unsigned (COK-22 review): a validator task that
-    // only release build tasks depend on fails at execution time with the recovery
-    // hint, while every other invocation (help, assembleDebug, tests) stays green.
     val validateReleaseCredentials = tasks.register("validateReleaseCredentials") {
         doLast {
             check(hasReleaseCredentials || allowUnsignedRelease) {
@@ -105,10 +90,14 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:contract"))
+    implementation(project(":core:platform"))
+    implementation(project(":feature:cookiemanager"))
+    implementation(project(":feature:odoo"))
+
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.webkit:webkit:1.14.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -11,11 +11,20 @@ class BrowserProfilesTest {
     private val seeded = BrowserProfiles.seed("id-1", t0)
 
     @Test
-    fun seedCreatesDefaultEngineProfile() {
+    fun seedCreatesPrimaryEngineProfile() {
         assertEquals("id-1", seeded.selectedId)
         assertEquals(1, seeded.profiles.size)
-        assertEquals(BrowserProfiles.DEFAULT_ENGINE, seeded.profiles[0].engineName)
+        assertEquals(BrowserProfiles.PRIMARY_ENGINE, seeded.profiles[0].engineName)
         assertEquals(BrowserProfiles.DEFAULT_DISPLAY_NAME, seeded.profiles[0].displayName)
+    }
+
+    @Test
+    fun ensurePreservesLegacyDefaultProfileOnUpgrade() {
+        val legacy = BrowserProfiles.seed("legacy-1", t0, engineName = BrowserProfiles.DEFAULT_ENGINE)
+        val raw = BrowserProfiles.serialize(legacy)
+        val restored = BrowserProfiles.ensure(raw, "new-id", t0 + 10)
+        assertEquals("legacy-1", restored.selectedId)
+        assertEquals(BrowserProfiles.DEFAULT_ENGINE, restored.profiles[0].engineName)
     }
 
     @Test
@@ -34,7 +43,7 @@ class BrowserProfilesTest {
         assertNull(BrowserProfiles.parse(null))
         val ensured = BrowserProfiles.ensure(null, "fresh", 2L)
         assertEquals("fresh", ensured.selectedId)
-        assertEquals(BrowserProfiles.DEFAULT_ENGINE, ensured.profiles[0].engineName)
+        assertEquals(BrowserProfiles.PRIMARY_ENGINE, ensured.profiles[0].engineName)
     }
 
     @Test
@@ -46,9 +55,11 @@ class BrowserProfilesTest {
     }
 
     @Test
-    fun createRejectsDefaultEngineName() {
-        val err = BrowserProfiles.create(seeded, "Two", "x", BrowserProfiles.DEFAULT_ENGINE, t0)
-        assertEquals(BrowserProfileError.DEFAULT_ENGINE, (err as BrowserProfileOutcome.Err).error)
+    fun createRejectsProtectedEngineNames() {
+        val errLegacy = BrowserProfiles.create(seeded, "Two", "x", BrowserProfiles.DEFAULT_ENGINE, t0)
+        assertEquals(BrowserProfileError.DEFAULT_ENGINE, (errLegacy as BrowserProfileOutcome.Err).error)
+        val errPrimary = BrowserProfiles.create(seeded, "Two", "x", BrowserProfiles.PRIMARY_ENGINE, t0)
+        assertEquals(BrowserProfileError.DEFAULT_ENGINE, (errPrimary as BrowserProfileOutcome.Err).error)
     }
 
     @Test
@@ -71,7 +82,7 @@ class BrowserProfilesTest {
         ) as BrowserProfileOutcome.Ok).state
         val renamed = (BrowserProfiles.rename(two, "id-1", "Home") as BrowserProfileOutcome.Ok).state
         assertEquals("Home", renamed.profiles[0].displayName)
-        assertEquals(BrowserProfiles.DEFAULT_ENGINE, renamed.profiles[0].engineName)
+        assertEquals(BrowserProfiles.PRIMARY_ENGINE, renamed.profiles[0].engineName)
         val clash = BrowserProfiles.rename(renamed, "id-2", "home")
         assertEquals(BrowserProfileError.DUPLICATE_NAME, (clash as BrowserProfileOutcome.Err).error)
     }

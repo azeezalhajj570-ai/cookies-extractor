@@ -123,4 +123,15 @@ class FlowXClientTest {
             ),
         )
     }
+
+    @Test
+    fun `extractOdooSessionCookieHeader extracts only session_id`() {
+        assertNull(FlowXClient.extractOdooSessionCookieHeader(null))
+        assertNull(FlowXClient.extractOdooSessionCookieHeader(""))
+        assertNull(FlowXClient.extractOdooSessionCookieHeader("frontend_lang=en_US; session_id="))
+        assertEquals(
+            "session_id=abc123",
+            FlowXClient.extractOdooSessionCookieHeader("frontend_lang=en_US; session_id=abc123; tz=UTC"),
+        )
+    }
 }

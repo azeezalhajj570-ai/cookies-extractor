@@ -1,0 +1,21 @@
+<resources>
+    <string name="odoo_title">Odoo 19</string>
+    <string name="odoo_sso_button">SSO Login</string>
+    <string name="odoo_reload_cd">Reload Odoo</string>
+    <string name="odoo_clear_session_cd">Sign out / Clear Odoo session</string>
+    <string name="odoo_clear_session_title">Clear Odoo session?</string>
+    <string name="odoo_clear_session_message">This signs you out of Odoo and clears only the isolated Odoo profile. Cookie Manager profiles are not affected.</string>
+    <string name="odoo_clear_session_confirm">Clear Odoo</string>
+    <string name="odoo_clear_session_cancel">Cancel</string>
+    <string name="odoo_session_cleared">Odoo session cleared.</string>
+    <string name="odoo_profiles_unsupported">This device\'s WebView does not support isolated profiles (MULTI_PROFILE). Update Android System WebView or Chrome before signing in to Odoo.</string>
+    <string name="odoo_blob_download_unsupported">This file uses a blob: download link, which Android DownloadManager cannot fetch directly. Export or share it from Odoo if needed.</string>
+    <string name="odoo_download_started">Download started…</string>
+    <string name="odoo_download_failed">Could not start download.</string>
+    <string name="odoo_sso_opened">Opening sign-in in browser tab…</string>
+    <string name="odoo_sso_callback_ok">Session received. Loading Odoo…</string>
+    <string name="odoo_sso_callback_no_session">Sign-in returned without a session cookie. Please finish login.</string>
+    <string name="odoo_camera_chooser_title">Upload file or take photo</string>
+    <string name="odoo_pdf_external_missing">No PDF viewer installed on this device.</string>
+    <string name="odoo_scheme_blocked">Cannot open this URL scheme inside Odoo WebView.</string>
+</resources>

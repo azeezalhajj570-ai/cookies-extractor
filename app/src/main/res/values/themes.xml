@@ -1,4 +1,3 @@
 <resources>
-    <!-- Material Components theme; the FAB added in COK-1.4 needs a Material theme. -->
-    <style name="Theme.CookiesExtractor" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+    <style name="Theme.FlowXHost" parent="Theme.Material3.DayNight.NoActionBar" />
 </resources>

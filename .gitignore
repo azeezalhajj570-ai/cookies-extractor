@@ -8,6 +8,7 @@
 .externalNativeBuild
 .cxx
 /app/build
+**/build/
 
 # graphify knowledge graph (regenerable)
 graphify-out/

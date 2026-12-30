@@ -74,4 +74,6 @@
     <string name="update_permission_msg">To install the update, allow FlowX Connector to install apps in Android Settings, then return here.</string>
     <string name="update_permission_settings_btn">Open Settings</string>
     <string name="update_installer_unavailable">Could not open the Android package installer.</string>
+    <string name="host_open_cookie_manager">Cookie Manager</string>
+    <string name="host_open_odoo">Odoo 19</string>
 </resources>
