@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.cookiesextractor.core.platform.PrefsNames
 import java.io.File
 import java.security.MessageDigest
 
@@ -18,7 +19,7 @@ import java.security.MessageDigest
  */
 object UpdateInstaller {
 
-    private const val PREFS = "app_updater"
+    private const val PREFS = PrefsNames.APP_UPDATER
     private const val KEY_DISMISSED_VERSION = "dismissed_version_code"
 
     fun getDismissedVersionCode(context: Context): Int =
@@ -65,7 +66,7 @@ object UpdateInstaller {
     fun buildInstallApkIntent(context: Context, apkFile: File): Intent {
         val uri = FileProvider.getUriForFile(
             context,
-            "${context.packageName}.fileprovider",
+            "${context.packageName}.updater.fileprovider",
             apkFile,
         )
         return Intent(Intent.ACTION_VIEW).apply {

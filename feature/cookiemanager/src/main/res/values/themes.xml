@@ -1,0 +1,5 @@
+<resources>
+    <!-- Scoped Material Components theme so Cookie Manager's legacy M2 XML styles
+         do not inherit or clash with the host app's Material 3 theme. -->
+    <style name="Theme.CookieManager" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>

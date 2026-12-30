@@ -74,4 +74,6 @@
     <string name="update_permission_msg">لتثبيت التحديث، اسمح لتطبيق FlowX Connector بتثبيت التطبيقات من إعدادات أندرويد ثم ارجع إلى هنا.</string>
     <string name="update_permission_settings_btn">فتح الإعدادات</string>
     <string name="update_installer_unavailable">تعذّر فتح مثبّت حزم أندرويد.</string>
+    <string name="host_open_cookie_manager">مدير الكوكيز</string>
+    <string name="host_open_odoo">أودو 19</string>
 </resources>

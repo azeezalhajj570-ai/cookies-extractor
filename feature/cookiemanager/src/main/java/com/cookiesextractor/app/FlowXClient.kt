@@ -221,6 +221,19 @@ object FlowXClient {
             .map { it.substringBefore(';').trim() }
             .firstOrNull { it.startsWith("session_id=") && it.length > "session_id=".length }
 
+    /**
+     * Extracts `session_id=<value>` from an Odoo WebView profile's `CookieManager.getCookie()`
+     * header string. Used strictly as the `Cookie` auth header on `POST /x_account/api/link`.
+     */
+    fun extractOdooSessionCookieHeader(cookieHeader: String?): String? {
+        if (cookieHeader.isNullOrBlank()) return null
+        return cookieHeader
+            .split(';')
+            .asSequence()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("session_id=") && it.length > "session_id=".length }
+    }
+
     private fun extractErrorMessage(body: String, fallback: String): String {
         if (body.isBlank()) return fallback
         return try {

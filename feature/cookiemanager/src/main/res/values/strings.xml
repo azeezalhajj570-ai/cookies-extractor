@@ -1,0 +1,81 @@
+<resources>
+    <string name="app_name">FlowX Connector</string>
+    <string name="url_hint">Enter a URL</string>
+    <string name="go">Go</string>
+    <string name="default_url" translatable="false">https://x.com</string>
+    <string name="toast_no_cookies">No cookies found for this session.</string>
+    <string name="toast_scheme_not_loadable">The WebView cannot load this URL scheme.</string>
+
+    <string name="clear_session_label">Clear session</string>
+    <string name="clear_session_title">Clear session?</string>
+    <string name="clear_session_message">All cookies and WebView storage for this profile will be deleted and the current page reloaded. Other profiles are not affected.</string>
+    <string name="clear_session_confirm">Clear</string>
+    <string name="clear_session_cancel">Cancel</string>
+    <string name="toast_session_cleared">Session cleared for this profile.</string>
+
+    <string name="export_cookies_cd">Export cookies for this profile</string>
+    <string name="export_cookies_preamble">Here are the exported session cookies:\n\n%1$s</string>
+    <string name="export_cookies_chooser_title">Export cookies</string>
+
+    <string name="link_x_btn">Link to FlowX</string>
+    <string name="link_x_cd">Open Odoo and link current X account in one click</string>
+    <string name="link_x_login_first">Sign in to x.com first, then tap Link to FlowX.</string>
+    <string name="link_x_odoo_login_first">Sign in to Odoo 19 first, then tap Link to FlowX.</string>
+    <string name="link_x_linking">Linking X account to Odoo…</string>
+    <string name="link_x_success_fmt">Linked @%1$s to Odoo.</string>
+    <string name="link_x_failed_fmt">Link failed: %1$s</string>
+    <string name="flowx_https_required">Server URL must use https://</string>
+
+    <string name="profiles_menu">Profiles</string>
+    <string name="profiles_title">Browser profiles</string>
+    <string name="profiles_button_cd">Current browser profile</string>
+    <string name="profiles_create">Create profile</string>
+    <string name="profiles_switch">Switch to this profile</string>
+    <string name="profiles_rename">Rename</string>
+    <string name="profiles_delete">Delete</string>
+    <string name="profiles_export">Export cookies</string>
+    <string name="profiles_clear">Clear session</string>
+    <string name="profiles_name_hint">Profile name</string>
+    <string name="profiles_create_title">New profile</string>
+    <string name="profiles_rename_title">Rename profile</string>
+    <string name="profiles_delete_title">Delete profile?</string>
+    <string name="profiles_delete_message">This profile\'s cookies and site data will be removed. Other profiles are not changed.</string>
+    <string name="profiles_delete_confirm">Delete</string>
+    <string name="profiles_error_blank">Enter a name.</string>
+    <string name="profiles_error_duplicate">That name is already used.</string>
+    <string name="profiles_error_last">Keep at least one profile.</string>
+    <string name="profiles_error_default">The original profile cannot be deleted because it holds the existing session.</string>
+    <string name="profiles_error_missing">That profile is no longer available.</string>
+    <string name="profiles_unsupported_title">Isolated profiles unavailable</string>
+    <string name="profiles_unsupported_message">This device\'s WebView cannot keep separate browser profiles. Update Android System WebView or Chrome.</string>
+    <string name="toast_profile_created">Profile created.</string>
+    <string name="toast_profile_renamed">Profile renamed.</string>
+    <string name="toast_profile_deleted">Profile deleted.</string>
+    <string name="toast_profile_switched_fmt">Switched to %1$s.</string>
+    <string name="toast_profiles_unsupported">Isolated browser profiles are not available on this device.</string>
+    <string name="profiles_rename_current">Rename current profile</string>
+    <string name="profiles_delete_current">Delete current profile</string>
+
+    <string name="lang_btn_cd">Change language</string>
+    <string name="lang_dialog_title">Language</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_code">EN</string>
+
+    <string name="update_available_title_fmt">Update available (v%1$s)</string>
+    <string name="update_mandatory_title_fmt">Required update (v%1$s)</string>
+    <string name="update_no_notes">A new version of FlowX Connector is ready to install.</string>
+    <string name="update_now_btn">Update Now</string>
+    <string name="update_later_btn">Later</string>
+    <string name="update_downloading_title">Downloading update…</string>
+    <string name="update_progress_fmt">Downloaded %1$d%%</string>
+    <string name="update_progress_bytes_fmt">Downloaded %1$.1f MB</string>
+    <string name="update_verifying">Verifying update package…</string>
+    <string name="update_failed_title">Update failed</string>
+    <string name="update_download_failed_msg">Could not download the update. Check your internet connection and try again.</string>
+    <string name="update_verify_failed_msg">The downloaded update could not be verified (checksum or signing certificate mismatch).</string>
+    <string name="update_retry_btn">Retry</string>
+    <string name="update_permission_title">Allow app installs</string>
+    <string name="update_permission_msg">To install the update, allow FlowX Connector to install apps in Android Settings, then return here.</string>
+    <string name="update_permission_settings_btn">Open Settings</string>
+    <string name="update_installer_unavailable">Could not open the Android package installer.</string>
+</resources>
